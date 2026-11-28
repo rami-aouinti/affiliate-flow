@@ -1,9 +1,5 @@
 framework:
   secret: '%env(APP_SECRET)%'
-  test: false
   messenger:
     transports:
       async: '%env(MESSENGER_TRANSPORT_DSN)%'
-when@test:
-  framework:
-    test: true

@@ -19,8 +19,14 @@ jobs:
         run: docker compose up -d --build --wait --wait-timeout 240
       - name: Composer validation
         run: docker compose exec -T api composer validate --strict --no-check-lock
-      - name: Quality checks
-        run: docker compose exec -T api composer quality
+      - name: PHP lint
+        run: docker compose exec -T api composer lint
+      - name: Coding standards
+        run: docker compose exec -T api composer cs:check
+      - name: PHPStan
+        run: docker compose exec -T api composer analyse
+      - name: PHPUnit
+        run: docker compose exec -T -e APP_ENV=test -e APP_DEBUG=0 api composer test
       - name: HTTP smoke tests
         run: |
           curl -fsS http://localhost:8080/health/live
