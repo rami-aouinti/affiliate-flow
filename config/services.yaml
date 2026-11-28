@@ -17,3 +17,8 @@ services:
       $host: '%env(RABBITMQ_HOST)%'
       $user: '%env(RABBITMQ_USER)%'
       $password: '%env(RABBITMQ_PASSWORD)%'
+  App\Infrastructure\Messaging\SearchConsumer:
+    arguments:
+      $host: '%env(RABBITMQ_HOST)%'
+      $user: '%env(RABBITMQ_USER)%'
+      $password: '%env(RABBITMQ_PASSWORD)%'
