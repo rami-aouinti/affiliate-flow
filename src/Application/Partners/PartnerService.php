@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Partners;
 
 use App\Domain\Campaign\CampaignRules;
+use App\Infrastructure\Persistence\CampaignEventStore;
 use Doctrine\DBAL\Connection;
 
 final class PartnerService
@@ -83,14 +84,24 @@ final class PartnerService
         }
 
         $id = self::id();
-        $this->db->insert('campaigns', [
-            'id' => $id,
-            'merchant_id' => $merchantId,
-            'name' => $name,
-            'currency' => 'EUR',
-            'cpc_minor' => $cpc,
-            'publisher_minor' => $publisher,
-        ]);
+        $this->db->transactional(function (Connection $db) use ($id, $merchantId, $name, $cpc, $publisher): void {
+            $db->insert('campaigns', [
+                'id' => $id,
+                'merchant_id' => $merchantId,
+                'name' => $name,
+                'currency' => 'EUR',
+                'cpc_minor' => $cpc,
+                'publisher_minor' => $publisher,
+            ]);
+            $store = new CampaignEventStore($db);
+            $store->append($id, $store->load($id), 'CampaignCreated', [
+                'merchantId' => $merchantId,
+                'name' => $name,
+                'currency' => 'EUR',
+                'cpcMinor' => $cpc,
+                'publisherMinor' => $publisher,
+            ]);
+        });
 
         return $id;
     }
@@ -124,12 +135,11 @@ final class PartnerService
                 return;
             }
 
-            if ('closed' === $row['status']) {
-                throw new \LogicException('Campaign closed.');
-            }
-
+            $store = new CampaignEventStore($db);
+            $aggregate = $store->load($id);
+            $aggregate->validateDeposit($amount);
             $db->insert('campaign_deposits', ['campaign_id' => $id, 'idempotency_key' => $key, 'amount_minor' => $amount]);
-            $db->executeStatement('UPDATE campaigns SET balance_minor = balance_minor + ? WHERE id = ?', [$amount, $id]);
+            $store->append($id, $aggregate, 'CampaignFunded', ['amountMinor' => $amount, 'idempotencyKey' => $key]);
         });
     }
 
@@ -141,11 +151,10 @@ final class PartnerService
                 throw new \DomainException('Campaign not found.');
             }
 
-            if (!CampaignRules::canTransition((string) $row['status'], $status, (int) $row['balance_minor'], (int) $row['cpc_minor'])) {
-                throw new \LogicException('Invalid campaign transition.');
-            }
-
-            $db->update('campaigns', ['status' => $status], ['id' => $id]);
+            $store = new CampaignEventStore($db);
+            $aggregate = $store->load($id);
+            $aggregate->validateTransition($status);
+            $store->append($id, $aggregate, 'CampaignStatusChanged', ['status' => $status]);
         });
     }
 }
