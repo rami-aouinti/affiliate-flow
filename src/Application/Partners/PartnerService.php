@@ -31,6 +31,23 @@ final class PartnerService
     }
 
     /** @return array{id: string, apiKey: string} */
+    public function registerMerchant(string $name): array
+    {
+        $id = self::id();
+        $key = bin2hex(random_bytes(32));
+        $this->db->insert('merchants', ['id' => $id, 'name' => $name, 'key_hash' => hash('sha256', $key)]);
+
+        return ['id' => $id, 'apiKey' => $key];
+    }
+
+    public function merchantId(string $key): ?string
+    {
+        $id = $this->db->fetchOne('SELECT id FROM merchants WHERE key_hash = ?', [hash('sha256', $key)]);
+
+        return is_string($id) ? $id : null;
+    }
+
+    /** @return array{id: string, apiKey: string} */
     public function createPublisher(string $name): array
     {
         $id = self::id();

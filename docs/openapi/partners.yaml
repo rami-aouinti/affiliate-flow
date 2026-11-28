@@ -1,0 +1,105 @@
+openapi: 3.0.3
+info:
+  title: AffiliateFlow Partners API
+  version: 0.2.0
+servers:
+  - url: http://localhost:8080
+security:
+  - ApiKey: []
+paths:
+  /api/v1/campaigns:
+    post:
+      summary: Create campaign as authenticated merchant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, cpcMinor, publisherMinor]
+              properties:
+                name: {type: string, maxLength: 200}
+                cpcMinor: {type: integer, minimum: 1}
+                publisherMinor: {type: integer, minimum: 0}
+      responses:
+        '201': {description: Campaign created}
+        '400': {description: Invalid input}
+        '401': {description: Invalid merchant key}
+  /api/v1/campaigns/{id}:
+    parameters:
+      - $ref: '#/components/parameters/CampaignId'
+    get:
+      summary: Read own campaign
+      responses:
+        '200': {description: Campaign}
+        '401': {description: Invalid merchant key}
+        '404': {description: Not found}
+  /api/v1/campaigns/{id}/deposits:
+    parameters:
+      - $ref: '#/components/parameters/CampaignId'
+    post:
+      summary: Add synthetic budget
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: {type: string, maxLength: 100}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amountMinor]
+              properties:
+                amountMinor: {type: integer, minimum: 1}
+      responses:
+        '200': {description: Updated campaign}
+        '400': {description: Invalid input}
+        '401': {description: Unauthorized}
+        '404': {description: Not found}
+        '409': {description: Conflict}
+  /api/v1/campaigns/{id}/status:
+    parameters:
+      - $ref: '#/components/parameters/CampaignId'
+    post:
+      summary: Change campaign status
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: {type: string, enum: [active, paused, closed]}
+      responses:
+        '200': {description: Updated campaign}
+        '400': {description: Invalid input}
+        '401': {description: Unauthorized}
+        '404': {description: Not found}
+        '409': {description: Invalid transition}
+  /api/v1/publishers/me:
+    get:
+      summary: Resolve authenticated publisher
+      responses:
+        '200': {description: Publisher identity}
+        '401': {description: Invalid publisher key}
+  /api/v1/publishers/me/rotate-key:
+    post:
+      summary: Rotate own publisher API key
+      responses:
+        '200': {description: New key returned once}
+        '401': {description: Invalid publisher key}
+components:
+  securitySchemes:
+    ApiKey:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+  parameters:
+    CampaignId:
+      name: id
+      in: path
+      required: true
+      schema: {type: string, format: uuid}

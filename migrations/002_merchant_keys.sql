@@ -1,0 +1,2 @@
+ALTER TABLE merchants ADD COLUMN IF NOT EXISTS key_hash char(64) UNIQUE;
+ALTER TABLE merchants ADD COLUMN IF NOT EXISTS key_version integer NOT NULL DEFAULT 1;
