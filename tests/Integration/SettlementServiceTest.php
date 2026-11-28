@@ -52,7 +52,9 @@ final class SettlementServiceTest extends KernelTestCase
             self::assertSame('rejected', $service->decide($third, false, 'demo-invalid'));
             self::assertSame(30, $store->load($campaign)->balance());
             self::assertSame('settled', $service->decide($first, true, 'demo-reviewed'));
-            self::assertSame('settled', $service->decide($first, true, 'demo-reviewed'));
+            $service->decide($first, true, 'demo-reviewed');
+            self::assertSame(0, $store->load($campaign)->balance());
+            self::assertSame(1, (int) $db->fetchOne('SELECT count(*) FROM settlements WHERE click_id = ?', [$first]));
             self::assertSame('unfunded', $service->decide($second, true, 'demo-reviewed'));
             self::assertSame(0, $store->load($campaign)->balance());
             self::assertSame(4, $store->load($campaign)->version());
