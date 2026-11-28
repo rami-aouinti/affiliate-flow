@@ -1,13 +1,16 @@
 # Proposed API contracts
 
-All endpoints are planned, not live. Publish OpenAPI per service when implemented. Use JSON, UUID identifiers, UTC timestamps, integer minor-unit amounts and ISO currency codes. Use RFC 9457 problem details for errors.
+Campaign and publisher endpoints are implemented; see [Partners OpenAPI](openapi/partners.yaml). Other endpoints below are planned unless noted. Partner provisioning currently uses the administrative CLI. Publish OpenAPI per service when implemented. Use JSON, UUID identifiers, UTC timestamps, integer minor-unit amounts and ISO currency codes. Use RFC 9457 problem details for errors.
 
 | Method | Path | Purpose |
 |---|---|---|
-| POST | /api/v1/merchants | Create advertiser |
+| CLI | app:demo:partners | Provision synthetic advertiser and publisher |
 | POST | /api/v1/campaigns | Create campaign |
 | POST | /api/v1/campaigns/{id}/deposits | Fund demo budget |
-| POST | /api/v1/publishers | Register publisher |
+| GET | /api/v1/publishers/me | Resolve authenticated publisher |
+| POST | /api/v1/publishers/me/rotate-key | Rotate publisher key |
+| GET | /api/v1/campaigns/{id} | Read own campaign |
+| POST | /api/v1/campaigns/{id}/status | Change campaign status |
 | POST | /api/v1/imports | Submit import job |
 | GET | /api/v1/imports/{id} | Job status |
 | GET | /api/v1/offers?q=phone | Search offers |

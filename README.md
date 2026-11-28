@@ -2,7 +2,7 @@
 
 An independent educational affiliate marketing platform for product discovery, click tracking and CPC settlement. Not affiliated with any commercial platform.
 
-**Status:** local infrastructure and quality checks implemented; runtime verification pending; business features planned.
+**Status:** local infrastructure validated; partner and campaign foundation implemented; authenticated API validation pending.
 
 ## Business flow
 Advertisers publish offers and fund campaigns. Publishers query offers and display tracking links. A visitor clicks, is redirected to the merchant, and a valid click may earn publisher revenue without requiring a purchase.
@@ -32,6 +32,8 @@ PHP 8.4, Symfony 7.4 LTS, Doctrine, PostgreSQL, Symfony Messenger, RabbitMQ, Red
 - [Business domain](docs/business-domain.md)
 - [Event sourcing and CQRS](docs/event-sourcing.md)
 - [API contracts](docs/api.md)
+- [Partner demo and authentication](docs/af-002.md)
+- [Partners OpenAPI](docs/openapi/partners.yaml)
 - [Reliability and security](docs/reliability.md)
 - [Development roadmap](docs/roadmap.md)
 
@@ -45,6 +47,7 @@ Local infrastructure (AF-001): PHP, PostgreSQL and RabbitMQ. See [local developm
 ```bash
 docker compose up -d --build --wait
 curl -fsS http://localhost:8080/health/ready
+docker compose exec -T api php bin/console app:migrate
 docker compose exec -T api composer quality
 ```
 
