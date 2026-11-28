@@ -45,7 +45,7 @@ final class SearchConsumer
 
             for ($i = 0; $i < $limit; ++$i) {
                 $message = $queue->get(AMQP_NOPARAM);
-                if (false === $message) {
+                if (null === $message) {
                     break;
                 }
 
