@@ -27,7 +27,15 @@ jobs:
           curl -fsS http://localhost:8080/health/ready
       - name: Logs on failure
         if: failure()
-        run: docker compose logs --no-color
+        run: |
+          docker compose ps -a
+          docker compose logs --no-color --tail=100
+          api_id=$(docker compose ps -aq api)
+          if [ -n "$api_id" ]; then
+            docker inspect --format='{{json .State.Health}}' "$api_id"
+            docker compose exec -T api php -m || true
+            curl -sS -i http://127.0.0.1:8080/health/ready || true
+          fi
       - name: Cleanup
         if: always()
         run: docker compose down -v

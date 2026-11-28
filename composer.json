@@ -35,7 +35,7 @@
     "analyse": "phpstan analyse --no-progress",
     "cs:check": "php-cs-fixer fix --dry-run --diff",
     "cs:fix": "php-cs-fixer fix",
-    "lint": "find src tests config public bin -type f \\( -name '*.php' -o -name console \\) -exec php -l {} \\;",
+    "lint": "find src tests config public bin -type f \\( -name '*.php' -o -name console \\) -exec php -l {} \\+",
     "quality": [
       "@lint",
       "@cs:check",
@@ -45,5 +45,6 @@
   },
   "config": {
     "sort-packages": true
-  }
+  },
+  "description": "AffiliateFlow educational affiliate marketing platform"
 }

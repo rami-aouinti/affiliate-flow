@@ -20,7 +20,7 @@ services:
     volumes:
       - rabbitdata:/var/lib/rabbitmq
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
       interval: 10s
       timeout: 10s
       retries: 20
@@ -29,6 +29,11 @@ services:
     environment:
       APP_ENV: ${APP_ENV:-dev}
       APP_SECRET: ${APP_SECRET:-local-only-change-me}
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: ${POSTGRES_DB:-affiliate}
+      DB_USER: ${POSTGRES_USER:-affiliate}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-affiliate_local}
       DATABASE_URL: "postgresql://${POSTGRES_USER:-affiliate}:${POSTGRES_PASSWORD:-affiliate_local}@postgres:5432/${POSTGRES_DB:-affiliate}?serverVersion=16"
       MESSENGER_TRANSPORT_DSN: "amqp://${RABBITMQ_DEFAULT_USER:-affiliate}:${RABBITMQ_DEFAULT_PASS:-affiliate_local}@rabbitmq:5672/%2f/messages"
       RABBITMQ_HOST: rabbitmq
@@ -42,7 +47,7 @@ services:
       rabbitmq:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health/ready"]
+      test: ["CMD", "curl", "--fail-with-body", "--silent", "--show-error", "http://127.0.0.1:8080/health/ready"]
       interval: 10s
       timeout: 5s
       retries: 12

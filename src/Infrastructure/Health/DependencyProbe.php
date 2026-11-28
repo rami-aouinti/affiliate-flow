@@ -23,8 +23,8 @@ final class DependencyProbe implements DependencyProbeInterface
 
         try {
             $postgres = 1 === (int) $this->connection->fetchOne('SELECT 1');
-        } catch (\Exception) {
-            // Do not expose credentials or connection details.
+        } catch (\Exception $exception) {
+            error_log('PostgreSQL readiness failed: '.$exception::class.' (code '.(string) $exception->getCode().')');
         }
 
         try {
@@ -36,11 +36,13 @@ final class DependencyProbe implements DependencyProbeInterface
                 'read_timeout' => 1.0,
                 'write_timeout' => 1.0,
             ]);
-            $rabbitmq = $broker->connect();
+            $broker->connect();
+            $rabbitmq = $broker->isConnected();
             if ($rabbitmq) {
                 $broker->disconnect();
             }
-        } catch (\Exception) {
+        } catch (\Exception $exception) {
+            error_log('RabbitMQ readiness failed: '.$exception::class.' (code '.(string) $exception->getCode().')');
             $rabbitmq = false;
         }
 

@@ -1,3 +1,9 @@
 doctrine:
   dbal:
-    url: '%env(DATABASE_URL)%'
+    driver: pdo_pgsql
+    host: '%env(DB_HOST)%'
+    port: '%env(int:DB_PORT)%'
+    dbname: '%env(DB_NAME)%'
+    user: '%env(DB_USER)%'
+    password: '%env(DB_PASSWORD)%'
+    server_version: '16'
