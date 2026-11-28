@@ -1,0 +1,10 @@
+[
+  {
+    "externalId": "demo-phone",
+    "title": "Demo Smartphone",
+    "ean": "4006381333931",
+    "priceMinor": 49900,
+    "currency": "EUR",
+    "destinationUrl": "https://merchant.example/phone"
+  }
+]

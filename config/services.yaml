@@ -12,3 +12,8 @@ services:
       $rabbitHost: '%env(RABBITMQ_HOST)%'
       $rabbitUser: '%env(RABBITMQ_USER)%'
       $rabbitPassword: '%env(RABBITMQ_PASSWORD)%'
+  App\Infrastructure\Messaging\CatalogPublisher:
+    arguments:
+      $host: '%env(RABBITMQ_HOST)%'
+      $user: '%env(RABBITMQ_USER)%'
+      $password: '%env(RABBITMQ_PASSWORD)%'

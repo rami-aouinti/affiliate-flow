@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<offers>
+  <offer>
+    <externalId>demo-phone</externalId>
+    <title>Demo Smartphone</title>
+    <ean>4006381333931</ean>
+    <priceMinor>49900</priceMinor>
+    <currency>EUR</currency>
+    <destinationUrl>https://merchant.example/phone</destinationUrl>
+  </offer>
+</offers>

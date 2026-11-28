@@ -5,17 +5,20 @@ declare(strict_types=1);
 namespace App\Infrastructure\Console;
 
 use App\Application\Catalog\CatalogService;
+use App\Infrastructure\Import\FeedReader;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
-#[AsCommand(name: 'app:catalog:import', description: 'Import trusted local CSV offer feed')]
+#[AsCommand(name: 'app:catalog:import', description: 'Import trusted local CSV, JSON or XML offer feed')]
 final class ImportCatalogCommand extends Command
 {
-    public function __construct(private readonly CatalogService $catalog)
-    {
+    public function __construct(
+        private readonly CatalogService $catalog,
+        private readonly FeedReader $reader,
+    ) {
         parent::__construct();
     }
 
@@ -28,43 +31,22 @@ final class ImportCatalogCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $merchant = (string) $input->getArgument('merchant');
-        $file = fopen((string) $input->getArgument('file'), 'rb');
-        if (false === $file) {
-            return Command::FAILURE;
-        }
-
         $accepted = 0;
         $rejected = 0;
         try {
-            $header = fgetcsv($file, 0, ',', '"', '');
-            if (['externalId', 'title', 'ean', 'priceMinor', 'currency', 'destinationUrl'] !== $header) {
-                $output->writeln('Invalid CSV header.');
-
-                return Command::FAILURE;
-            }
-
-            while (false !== ($row = fgetcsv($file, 0, ',', '"', ''))) {
+            foreach ($this->reader->read((string) $input->getArgument('file')) as $row) {
                 try {
-                    if (6 !== count($row) || !is_string($row[3]) || !ctype_digit($row[3])) {
-                        throw new \InvalidArgumentException('Invalid CSV row.');
-                    }
-
-                    $this->catalog->upsert($merchant, [
-                        'externalId' => $row[0],
-                        'title' => $row[1],
-                        'ean' => '' === $row[2] ? null : $row[2],
-                        'priceMinor' => (int) $row[3],
-                        'currency' => $row[4],
-                        'destinationUrl' => $row[5],
-                    ]);
+                    $this->catalog->upsert($merchant, $row);
                     ++$accepted;
                 } catch (\InvalidArgumentException) {
                     ++$rejected;
                     $output->writeln('Rejected record '.($accepted + $rejected));
                 }
             }
-        } finally {
-            fclose($file);
+        } catch (\InvalidArgumentException | \JsonException $exception) {
+            $output->writeln($exception->getMessage());
+
+            return Command::FAILURE;
         }
 
         $output->writeln(sprintf('Accepted: %d; rejected: %d', $accepted, $rejected));
