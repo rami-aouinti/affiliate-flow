@@ -2,7 +2,7 @@
 
 An independent educational affiliate marketing platform for product discovery, click tracking and CPC settlement. Not affiliated with any commercial platform.
 
-**Status:** architecture and backlog initialization; application implementation is planned.
+**Status:** local infrastructure and quality checks implemented; runtime verification pending; business features planned.
 
 ## Business flow
 Advertisers publish offers and fund campaigns. Publishers query offers and display tracking links. A visitor clicks, is redirected to the merchant, and a valid click may earn publisher revenue without requiring a purchase.
@@ -37,10 +37,16 @@ PHP 8.4, Symfony 7.4 LTS, Doctrine, PostgreSQL, Symfony Messenger, RabbitMQ, Red
 
 ## Development
 ```bash
-git clone https://github.com/rami-aouinti/affiliate-flow.git
+git clone -b master https://github.com/rami-aouinti/affiliate-flow.git
 cd affiliate-flow
 ```
-Runtime setup will be added in the infrastructure milestone. Start with PHP, PostgreSQL and RabbitMQ; add optional services through Compose profiles.
+Local infrastructure (AF-001): PHP, PostgreSQL and RabbitMQ. See [local development](docs/local-development.md).
+
+```bash
+docker compose up -d --build --wait
+curl -fsS http://localhost:8080/health/ready
+docker compose exec -T api composer quality
+```
 
 ## MVP acceptance scenario
 Import a demo offer, search it, create a tracking link, persist a click and redirect, validate the click, charge the campaign once, credit the publisher once, and update a reporting projection. Verify duplicate delivery, insufficient budget, and projection replay.

@@ -1,0 +1,33 @@
+name: Quality
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Compose
+        run: docker compose config --quiet
+      - name: Build and start
+        run: docker compose up -d --build --wait --wait-timeout 240
+      - name: Composer validation
+        run: docker compose exec -T api composer validate --strict --no-check-lock
+      - name: Quality checks
+        run: docker compose exec -T api composer quality
+      - name: HTTP smoke tests
+        run: |
+          curl -fsS http://localhost:8080/health/live
+          curl -fsS http://localhost:8080/health/ready
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Cleanup
+        if: always()
+        run: docker compose down -v
