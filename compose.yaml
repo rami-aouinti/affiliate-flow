@@ -29,6 +29,7 @@ services:
     environment:
       APP_ENV: ${APP_ENV:-dev}
       APP_SECRET: ${APP_SECRET:-local-only-change-me}
+      TRACKING_SECRET: ${TRACKING_SECRET:-local-development-tracking-secret-change-me}
       DB_HOST: postgres
       DB_PORT: "5432"
       DB_NAME: ${POSTGRES_DB:-affiliate}

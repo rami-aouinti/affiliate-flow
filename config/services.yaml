@@ -22,3 +22,6 @@ services:
       $host: '%env(RABBITMQ_HOST)%'
       $user: '%env(RABBITMQ_USER)%'
       $password: '%env(RABBITMQ_PASSWORD)%'
+  App\Application\Tracking\LinkSigner:
+    arguments:
+      $secret: '%env(TRACKING_SECRET)%'
