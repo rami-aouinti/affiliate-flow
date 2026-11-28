@@ -25,3 +25,13 @@ services:
   App\Application\Tracking\LinkSigner:
     arguments:
       $secret: '%env(TRACKING_SECRET)%'
+  App\Infrastructure\Messaging\ReportingPublisher:
+    arguments:
+      $host: '%env(RABBITMQ_HOST)%'
+      $user: '%env(RABBITMQ_USER)%'
+      $password: '%env(RABBITMQ_PASSWORD)%'
+  App\Infrastructure\Messaging\ReportingConsumer:
+    arguments:
+      $host: '%env(RABBITMQ_HOST)%'
+      $user: '%env(RABBITMQ_USER)%'
+      $password: '%env(RABBITMQ_PASSWORD)%'
