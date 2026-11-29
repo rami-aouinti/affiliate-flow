@@ -13,3 +13,9 @@ services:
       $host: '%env(RABBITMQ_HOST)%'
       $user: '%env(RABBITMQ_USER)%'
       $password: '%env(RABBITMQ_PASSWORD)%'
+  App\Infrastructure\Search\ElasticSearch:
+    arguments:
+      $url: '%env(SEARCH_ELASTICSEARCH_URL)%'
+  App\Presentation\Http\AdvancedSearchController:
+    arguments:
+      $secret: '%env(SEARCH_SHADOW_SECRET)%'

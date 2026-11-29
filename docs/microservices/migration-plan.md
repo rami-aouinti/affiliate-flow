@@ -28,3 +28,5 @@ Search shadow owns its own database and never writes legacy data. Existing Catal
 8. Remove legacy path only after acceptance evidence.
 
 Phase 2 live queue instructions: [search-live.md](search-live.md). Phase 1 user evidence: 10 events applied, 10 duplicate replays ignored, 4 smartphone results sorted by price. Full parity remains pending.
+
+Phase 2.1 evidence: 3 newly imported events published and processed, zero failures, projection parity OK (2026-11-29). Phase 2.2: dedicated Elasticsearch index and durable indexing backlog implemented; local validation pending. See [search-elasticsearch.md](search-elasticsearch.md).

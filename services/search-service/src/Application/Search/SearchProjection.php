@@ -51,6 +51,8 @@ final class SearchProjection
                 [$event['offerId'], $event['merchantId'], $event['title'], $event['ean'] ?? null, $event['price_minor'], $event['currency'], $event['version']],
             );
 
+            $db->executeStatement('INSERT INTO search_index_pending (offer_id) VALUES (?) ON CONFLICT (offer_id) DO UPDATE SET queued_at = now()', [$event['offerId']]);
+
             return true;
         });
     }

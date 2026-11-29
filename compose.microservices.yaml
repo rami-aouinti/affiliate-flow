@@ -8,6 +8,7 @@ services:
       APP_ENV: dev
       APP_SECRET: ${SEARCH_SHADOW_SECRET:-}
       SEARCH_SHADOW_SECRET: ${SEARCH_SHADOW_SECRET:-}
+      SEARCH_ELASTICSEARCH_URL: ${SEARCH_ELASTICSEARCH_URL:-}
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_USER: ${RABBITMQ_DEFAULT_USER:-affiliate}
       RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASS:-affiliate_local}
@@ -31,7 +32,7 @@ services:
     profiles: [microservices]
     build: *search-build
     environment: *search-env
-    command: ["/bin/sh", "-c", "while true; do php bin/console app:search:consume --limit=100 && sleep 5 || sleep 10; done"]
+    command: ["/bin/sh", "-c", "while true; do php bin/console app:search:consume --limit=100; php bin/console app:search:elastic:sync --limit=100; sleep 5; done"]
     restart: unless-stopped
     depends_on:
       postgres:
