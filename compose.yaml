@@ -284,6 +284,8 @@ services:
   temporal:
     profiles: [temporal]
     image: ${TEMPORAL_IMAGE:-temporalio/temporal:1.4.1}
+    # Local dev only: named volume must be writable for SQLite initialization.
+    user: "0:0"
     command: ["server", "start-dev", "--ip", "0.0.0.0", "--db-filename", "/tmp/temporal/temporal.db"]
     volumes:
       - temporaldata:/tmp/temporal
