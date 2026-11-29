@@ -8,7 +8,7 @@ use Doctrine\DBAL\Connection;
 use AffiliateFlow\Core\Persistence\Transaction;
 use AffiliateFlow\Core\Validation\Uuid;
 
-final class Inbox
+final class Inbox implements \AffiliateFlow\Core\Application\Port\Inbox
 {
     public function __construct(private readonly Connection $db) {}
 

@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace AffiliateFlow\Core\Outbox;
 
 use Doctrine\DBAL\Connection;
-use AffiliateFlow\Core\Event\EventEnvelope;
+use AffiliateFlow\Core\Domain\Event\EventEnvelope;
 use AffiliateFlow\Core\Persistence\Transaction;
 
-final class Outbox
+final class Outbox implements \AffiliateFlow\Core\Application\Port\Outbox
 {
     public function __construct(private readonly Connection $db) {}
 
