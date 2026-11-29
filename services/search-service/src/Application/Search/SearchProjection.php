@@ -34,6 +34,17 @@ final class SearchProjection
         }
 
         return $this->db->transactional(function (Connection $db) use ($event): bool {
+            $observed = $event['observedAt'] ?? null;
+            if (null !== $observed && (!is_string($observed) || !preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/D', $observed))) {
+                throw new \InvalidArgumentException('Invalid observation timestamp.');
+            }
+
+            $db->executeStatement('INSERT INTO search_price_history (offer_id,version,merchant_id,ean,price_minor,currency,observed_at) VALUES (?,?,?,?,?,?,?) ON CONFLICT (offer_id,version) DO UPDATE SET observed_at = EXCLUDED.observed_at WHERE search_price_history.observed_at IS NULL AND EXCLUDED.observed_at IS NOT NULL', [$event['offerId'], $event['version'], $event['merchantId'], $event['ean'] ?? null, $event['price_minor'], $event['currency'], $observed]);
+            $name = $event['merchantName'] ?? null;
+            if (is_string($name) && '' !== trim($name) && mb_strlen($name) <= 500) {
+                $db->executeStatement('INSERT INTO search_merchant_names (merchant_id,name) VALUES (?,?) ON CONFLICT (merchant_id) DO NOTHING', [$event['merchantId'], $name]);
+            }
+
             $inserted = $db->executeStatement(
                 'INSERT INTO search_inbox (event_id) VALUES (?) ON CONFLICT DO NOTHING',
                 [$event['eventId']],

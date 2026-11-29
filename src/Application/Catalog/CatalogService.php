@@ -36,7 +36,8 @@ final class CatalogService
 
         return $this->db->transactional(function (Connection $db) use ($merchantId, $external, $title, $url, $price, $ean): string {
             // Serialize catalog writes per merchant, including insertion of previously unseen offers.
-            if (false === $db->fetchOne('SELECT id FROM merchants WHERE id = ? FOR UPDATE', [$merchantId])) {
+            $merchantName = $db->fetchOne('SELECT name FROM merchants WHERE id = ? FOR UPDATE', [$merchantId]);
+            if (false === $merchantName) {
                 throw new \DomainException('Merchant not found.');
             }
 
@@ -61,8 +62,10 @@ final class CatalogService
                 $db->update('offers', $values, ['id' => $id]);
             }
 
+            $observedAt = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d\TH:i:s.uP');
             $db->insert('offer_price_history', [
                 'offer_id' => $id,
+                'observed_at' => $observedAt,
                 'version' => $version,
                 'ean' => $ean,
                 'price_minor' => $price,
@@ -81,6 +84,8 @@ final class CatalogService
                     'schemaVersion' => 1,
                     'offerId' => $id,
                     'merchantId' => $merchantId,
+                    'merchantName' => (string) $merchantName,
+                    'observedAt' => $observedAt,
                     'externalId' => $external,
                 ] + $values, JSON_THROW_ON_ERROR),
             ]);
