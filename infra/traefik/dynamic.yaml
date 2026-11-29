@@ -1,0 +1,32 @@
+http:
+  routers:
+    tracking:
+      rule: PathPrefix(`/r/`)
+      service: backend
+      middlewares: [tracking-limit, security]
+      priority: 100
+    api:
+      rule: PathPrefix(`/api/v1/`) || PathPrefix(`/health/`)
+      service: backend
+      middlewares: [api-limit, security]
+  services:
+    backend:
+      loadBalancer:
+        servers:
+          - url: http://api:8080
+  middlewares:
+    api-limit:
+      rateLimit:
+        average: 60
+        period: 1m
+        burst: 20
+    tracking-limit:
+      rateLimit:
+        average: 300
+        period: 1m
+        burst: 50
+    security:
+      headers:
+        contentTypeNosniff: true
+        frameDeny: true
+        referrerPolicy: no-referrer

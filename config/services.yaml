@@ -35,3 +35,9 @@ services:
       $host: '%env(RABBITMQ_HOST)%'
       $user: '%env(RABBITMQ_USER)%'
       $password: '%env(RABBITMQ_PASSWORD)%'
+  App\Infrastructure\Security\OidcIdentity:
+    arguments:
+      $issuer: '%env(OIDC_ISSUER)%'
+      $introspectionUrl: '%env(OIDC_INTROSPECTION_URL)%'
+      $clientId: '%env(OIDC_CLIENT_ID)%'
+      $clientSecret: '%env(OIDC_CLIENT_SECRET)%'

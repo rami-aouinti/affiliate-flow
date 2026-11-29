@@ -30,6 +30,10 @@ services:
       APP_ENV: ${APP_ENV:-dev}
       APP_SECRET: ${APP_SECRET:-local-only-change-me}
       TRACKING_SECRET: ${TRACKING_SECRET:-local-development-tracking-secret-change-me}
+      OIDC_ISSUER: http://localhost:8081/realms/affiliate-flow
+      OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/affiliate-flow/protocol/openid-connect/token/introspect
+      OIDC_CLIENT_ID: affiliate-api
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-local-demo-client-change-me}
       DB_HOST: postgres
       DB_PORT: "5432"
       DB_NAME: ${POSTGRES_DB:-affiliate}
@@ -76,6 +80,35 @@ services:
       interval: 10s
       timeout: 5s
       retries: 12
+  gateway:
+    profiles: [security]
+    image: traefik:v3.3
+    command:
+      - --entrypoints.web.address=:8088
+      - --providers.file.filename=/etc/traefik/dynamic.yaml
+      - --api.dashboard=false
+    volumes:
+      - ./infra/traefik/dynamic.yaml:/etc/traefik/dynamic.yaml:ro
+    ports:
+      - "127.0.0.1:8088:8088"
+    depends_on:
+      api:
+        condition: service_healthy
+  keycloak:
+    profiles: [security]
+    image: quay.io/keycloak/keycloak:26.3.5
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-local-admin-change-me}
+      KC_HOSTNAME: http://localhost:8081
+      JAVA_OPTS_KC_HEAP: "-Xms128m -Xmx384m"
+    ports:
+      - "127.0.0.1:8081:8080"
+    volumes:
+      - ./infra/keycloak/realm.json:/opt/keycloak/data/import/realm.json:ro
+      - keycloakdata:/opt/keycloak/data
 volumes:
+  keycloakdata:
   pgdata:
   rabbitdata:
