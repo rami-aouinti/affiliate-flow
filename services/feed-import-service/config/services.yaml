@@ -4,7 +4,7 @@ services:
     autoconfigure: true
   App\:
     resource: '../src/'
-    exclude: ['../src/Kernel.php', '../src/Infrastructure/Messaging/ValidateFeed.php']
+    exclude: ['../src/Kernel.php', '../src/Infrastructure/Security/ApiExceptionSubscriber.php', '../src/Infrastructure/Messaging/ValidateFeed.php']
   App\Infrastructure\Import\FeedObjectStorage:
     arguments:
       $endpoint: '%env(FEED_S3_ENDPOINT)%'

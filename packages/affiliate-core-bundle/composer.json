@@ -1,12 +1,26 @@
 {
   "name": "affiliate-flow/core",
-  "type": "library",
+  "type": "symfony-bundle",
   "require": {
-    "php": "^8.4"
+    "php": "^8.4",
+    "symfony/http-kernel": "^7.4",
+    "symfony/dependency-injection": "^7.4",
+    "symfony/http-client": "^7.4"
   },
   "autoload": {
     "psr-4": {
       "AffiliateFlow\\Core\\": "src/"
     }
+  },
+  "description": "Shared technical infrastructure for AffiliateFlow microservices",
+  "license": "proprietary",
+  "suggest": {
+    "firebase/php-jwt": "JWT verification",
+    "predis/predis": "Redis JWKS cache and locks",
+    "doctrine/dbal": "Transactional helpers",
+    "ext-amqp": "RabbitMQ publisher",
+    "league/flysystem-aws-s3-v3": "Object storage",
+    "ext-grpc": "Native gRPC client transport",
+    "grpc/grpc": "Generated PHP gRPC stubs"
   }
 }
