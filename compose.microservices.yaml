@@ -96,3 +96,29 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+  feed-import-service:
+    profiles: [feed-shadow]
+    build:
+      context: .
+      dockerfile: services/feed-import-service/Dockerfile
+    environment:
+      APP_ENV: dev
+      APP_SECRET: ${FEED_APP_SECRET:-local-feed-shadow-only}
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: affiliate_feed
+      DB_USER: affiliate_feed
+      DB_PASSWORD: ${FEED_DB_PASSWORD:-}
+      FEED_S3_ENDPOINT: http://rustfs:9000
+      FEED_S3_ACCESS_KEY: ${FEED_S3_ACCESS_KEY:-affiliate-local}
+      FEED_S3_SECRET_KEY: ${FEED_S3_SECRET_KEY:-affiliate-local-storage-secret}
+      FEED_S3_BUCKET: affiliate-feed-shadow
+    ports: ["127.0.0.1:8103:8080"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 10

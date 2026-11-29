@@ -1,0 +1,13 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+  App\:
+    resource: '../src/'
+    exclude: ['../src/Kernel.php']
+  App\Infrastructure\Import\FeedObjectStorage:
+    arguments:
+      $endpoint: '%env(FEED_S3_ENDPOINT)%'
+      $accessKey: '%env(FEED_S3_ACCESS_KEY)%'
+      $secretKey: '%env(FEED_S3_SECRET_KEY)%'
+      $bucket: '%env(FEED_S3_BUCKET)%'
