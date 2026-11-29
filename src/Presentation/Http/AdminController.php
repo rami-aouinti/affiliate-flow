@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Presentation\Http;
 
 use App\Infrastructure\Security\JwtVerifier;
+use App\Infrastructure\Analytics\ClickHouse;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -12,11 +13,11 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class AdminController
 {
-    public function __construct(private readonly JwtVerifier $jwt, private readonly Connection $db)
+    public function __construct(private readonly JwtVerifier $jwt, private readonly Connection $db, private readonly ClickHouse $warehouse)
     {
     }
 
-    #[Route('/api/v1/admin/{section}', requirements: ['section' => 'overview|merchants|publishers|campaigns|fraud|finance|catalog|audit|analytics'], methods: ['GET'])]
+    #[Route('/api/v1/admin/{section}', requirements: ['section' => 'overview|merchants|publishers|campaigns|fraud|finance|catalog|audit|analytics|warehouse'], methods: ['GET'])]
     public function read(Request $request, string $section): JsonResponse
     {
         $header = $request->headers->get('Authorization', '');
@@ -30,6 +31,21 @@ final class AdminController
         }
 
         $this->db->insert('admin_audit', ['subject' => $identity['subject'], 'operation' => 'read:'.$section]);
+        if ('warehouse' === $section) {
+            if (!$this->warehouse->enabled()) {
+                return new JsonResponse(['enabled' => false, 'items' => [], 'daily' => []]);
+            }
+
+            try {
+                $items = json_decode($this->warehouse->query('SELECT event_type, count() AS total FROM affiliate_events FINAL GROUP BY event_type ORDER BY event_type FORMAT JSON'), true, 512, JSON_THROW_ON_ERROR);
+                $daily = json_decode($this->warehouse->query("SELECT toDate(occurred_at) AS day, count() AS events, countIf(event_type = 'ClickSettled') AS settled, sumIf(JSONExtractUInt(payload, 'chargeMinor'), event_type = 'ClickSettled') AS charge_minor, sumIf(JSONExtractUInt(payload, 'publisherMinor'), event_type = 'ClickSettled') AS publisher_minor, sumIf(JSONExtractUInt(payload, 'platformMinor'), event_type = 'ClickSettled') AS platform_minor FROM affiliate_events FINAL WHERE occurred_at >= today() - 89 GROUP BY day ORDER BY day FORMAT JSON"), true, 512, JSON_THROW_ON_ERROR);
+
+                return new JsonResponse(['enabled' => true, 'items' => $items['data'] ?? [], 'daily' => $daily['data'] ?? []], 200, ['Cache-Control' => 'no-store']);
+            } catch (\Exception) {
+                return new JsonResponse(['detail' => 'Warehouse unavailable.'], 503);
+            }
+        }
+
         if ('analytics' === $section) {
             $daily = $this->db->fetchAllAssociative("SELECT day, sum(recorded) AS recorded, sum(validated) AS validated, sum(rejected) AS rejected, sum(settled) AS settled, sum(unfunded) AS unfunded, sum(charge_minor) AS charge_minor, sum(publisher_minor) AS publisher_minor, sum(platform_minor) AS platform_minor FROM reporting_daily WHERE day >= (now() AT TIME ZONE 'UTC')::date - 89 GROUP BY day ORDER BY day");
             $fraud = $this->db->fetchAllAssociative("SELECT extract(isodow FROM assessed_at AT TIME ZONE 'UTC')::int AS weekday, extract(hour FROM assessed_at AT TIME ZONE 'UTC')::int AS hour, count(*) AS assessed, count(*) FILTER (WHERE score >= 60) AS flagged FROM fraud_assessments WHERE assessed_at >= now() - interval '30 days' GROUP BY 1, 2 ORDER BY 1, 2");
