@@ -75,6 +75,9 @@ services:
       APP_SECRET: ${CATALOG_APP_SECRET:-local-catalog-shadow-only}
       DB_HOST: postgres
       DB_PORT: "5432"
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: ${RABBITMQ_DEFAULT_USER:-affiliate}
+      RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASS:-affiliate_local}
       DB_NAME: affiliate_catalog
       DB_USER: affiliate_catalog
       DB_PASSWORD: ${CATALOG_DB_PASSWORD:-}
