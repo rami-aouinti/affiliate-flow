@@ -52,6 +52,7 @@ services:
       FEED_S3_SECRET_KEY: ${FEED_S3_SECRET_KEY:-affiliate-local-storage-secret}
       FEED_S3_BUCKET: ${FEED_S3_BUCKET:-affiliate-feeds}
       AUTO_FRAUD: ${AUTO_FRAUD:-0}
+      FEED_REMOTE_ALLOWED_HOSTS: ${FEED_REMOTE_ALLOWED_HOSTS:-}
       ELASTICSEARCH_URL: ${ELASTICSEARCH_URL:-}
       DB_HOST: postgres
       DB_PORT: "5432"

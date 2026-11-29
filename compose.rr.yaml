@@ -12,6 +12,11 @@ services:
       APP_SECRET: local-only-change-me
       TRACKING_SECRET: ${TRACKING_SECRET:-local-development-tracking-secret-change-me}
       REDIS_URL: tcp://redis:6379?timeout=0.25&read_write_timeout=0.25
+      FEED_S3_ENDPOINT: ${FEED_S3_ENDPOINT:-}
+      FEED_S3_ACCESS_KEY: ${FEED_S3_ACCESS_KEY:-affiliate-local}
+      FEED_S3_SECRET_KEY: ${FEED_S3_SECRET_KEY:-affiliate-local-storage-secret}
+      FEED_S3_BUCKET: ${FEED_S3_BUCKET:-affiliate-feeds}
+      FEED_REMOTE_ALLOWED_HOSTS: ${FEED_REMOTE_ALLOWED_HOSTS:-}
       ELASTICSEARCH_URL: ${ELASTICSEARCH_URL:-}
       DB_HOST: postgres
       DB_PORT: "5432"
