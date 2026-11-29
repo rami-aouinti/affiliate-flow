@@ -1,0 +1,43 @@
+name: Search Service
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SEARCH_DB_PASSWORD: 1234567890abcdef1234567890abcdef
+      SEARCH_SHADOW_SECRET: ci-only-shadow-secret-32-characters
+      SEARCH_AUTH_SECRET: ci-only-auth-secret-32-characters
+      TRAEFIK_DYNAMIC_FILE: ./infra/traefik/dynamic-search.yaml
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start dependencies and legacy
+        run: docker compose up -d --build --wait --wait-timeout 240 postgres rabbitmq api
+      - name: Provision Search database
+        run: bash scripts/provision-search-db.sh
+      - name: Build Search
+        run: docker compose -f compose.yaml -f compose.microservices.yaml --profile microservices up -d --build search-service
+      - name: Migrate and lint
+        run: |
+          docker compose exec -T search-service php bin/console app:migrate
+          docker compose exec -T search-service sh -c 'find src config bin public -name "*.php" -exec php -l {} \;'
+          docker compose exec -T search-service composer validate --no-check-lock
+          docker compose exec -T search-service php bin/console lint:container
+          docker compose exec -T search-service php bin/console app:search:consume --limit=0
+      - name: Start gateway and verify
+        run: |
+          docker compose -f compose.yaml -f compose.microservices.yaml --profile security --profile microservices up -d --wait --wait-timeout 180 search-service gateway
+          bash scripts/search-smoke-test.sh
+      - name: Logs
+        if: failure()
+        run: docker compose -f compose.yaml -f compose.microservices.yaml logs --tail=100
+      - name: Cleanup
+        if: always()
+        run: docker compose -f compose.yaml -f compose.microservices.yaml --profile security --profile microservices down -v

@@ -1,0 +1,91 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: search-service
+  namespace: affiliate-flow
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: affiliate-search}
+  template:
+    metadata:
+      labels: {app: affiliate-search}
+    spec:
+      containers:
+        - name: http
+          image: affiliate-flow-search-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - secretRef:
+                name: affiliate-search-env
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 512Mi}
+          startupProbe:
+            httpGet: {path: /health/live, port: 8080}
+            periodSeconds: 5
+            failureThreshold: 30
+          livenessProbe:
+            httpGet: {path: /health/live, port: 8080}
+          readinessProbe:
+            httpGet: {path: /health/ready, port: 8080}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: search-service
+  namespace: affiliate-flow
+spec:
+  selector: {app: affiliate-search}
+  ports:
+    - port: 8080
+      targetPort: 8080
+  type: ClusterIP
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: search-service
+  namespace: affiliate-flow
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: search-service
+  minReplicas: 1
+  maxReplicas: 3
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: search-worker
+  namespace: affiliate-flow
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: affiliate-search-worker}
+  template:
+    metadata:
+      labels: {app: affiliate-search-worker}
+    spec:
+      containers:
+        - name: worker
+          image: affiliate-flow-search-service:latest
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-c"]
+          args: ["while true; do php bin/console app:search:consume --limit=100; php bin/console app:search:elastic:sync --limit=100; sleep 5; done"]
+          envFrom:
+            - secretRef:
+                name: affiliate-search-env
+          resources:
+            requests: {cpu: 100m, memory: 96Mi}
+            limits: {cpu: 500m, memory: 384Mi}
