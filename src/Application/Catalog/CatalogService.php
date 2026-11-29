@@ -61,6 +61,14 @@ final class CatalogService
                 $db->update('offers', $values, ['id' => $id]);
             }
 
+            $db->insert('offer_price_history', [
+                'offer_id' => $id,
+                'version' => $version,
+                'ean' => $ean,
+                'price_minor' => $price,
+                'currency' => 'EUR',
+            ]);
+
             $eventId = PartnerService::id();
             $type = false === $row ? 'OfferCreated' : 'OfferUpdated';
             $db->insert('catalog_outbox', [

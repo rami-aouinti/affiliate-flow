@@ -1,0 +1,3 @@
+externalId,title,ean,priceMinor,currency,destinationUrl
+compare-phone,Demo Smartphone,4006381333931,45900,EUR,https://merchant.example/compare-phone
+compare-laptop,Demo Laptop,5901234123457,84900,EUR,https://merchant.example/compare-laptop
