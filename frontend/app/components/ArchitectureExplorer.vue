@@ -23,7 +23,7 @@ const nodes: Node[] = [
     "name": "Traefik API Gateway",
     "status": "Disponible",
     "role": "Point d'entrée unique et routage explicite.",
-    "flow": "Redirige les requêtes HTTP publiques vers l'API historique ou vers le service Search indépendant, selon la configuration. Les endpoints internes restent privés.",
+    "flow": "Traefik conserve le backend historique par défaut. Le fichier dynamique optionnel route exactement les GET offers, search/advanced, compare et price-history vers Search. Les autres routes et les endpoints internes restent sur leur périmètre prévu. X-Affiliate-Backend identifie le backend choisi.",
     "stack": "Traefik, REST",
     "links": [
       "keycloak",
@@ -31,7 +31,7 @@ const nodes: Node[] = [
     ],
     "why": "Traefik centralise le routage et permet une migration progressive sans changer les URL clientes.",
     "example": "Basculer les routes Search vers le service extrait, puis revenir au backend historique si nécessaire.",
-    "limit": "Un gateway seul ne garantit pas la haute disponibilité ; prévoir des réplicas et des contrôles de santé."
+    "limit": "Rollback explicite en restaurant le fichier dynamique ; pas de fallback silencieux. Le test browser/rollback est encore à confirmer. TLS et HA de production non démontrés."
   },
   {
     "group": "edge",
@@ -39,15 +39,15 @@ const nodes: Node[] = [
     "name": "Keycloak",
     "status": "Profil optionnel",
     "role": "Gestion des identités et des accès.",
-    "flow": "Authentification OIDC et émission des jetons. Les API destinataires vérifient les claims JWT et les permissions du tenant.",
+    "flow": "OIDC gère la connexion utilisateur ; OAuth2 client credentials fournit les jetons machine. Catalog vérifie notamment subject épinglé, azp affiliate-feed-service, rôle feed-service et scope catalog:import pour l'import shadow. Les autorisations marchand restent liées au tenant via le backend historique.",
     "stack": "OAuth2, OIDC, JWT",
     "links": [
       "frontend",
       "gateway"
     ],
-    "why": "OIDC standardise la connexion, OAuth2 la délégation d'accès et JWT transporte des claims vérifiables.",
+    "why": "Séparer identité humaine et machine, scopes de lecture/écriture et moindre privilège. Les clés JWKS publiques permettent une vérification locale des JWT sans introspection systématique.",
     "example": "Un marchand se connecte et reçoit une session liée à ses droits.",
-    "limit": "Vérifier signature, issuer, audience, expiration et permissions ; ne jamais faire confiance au seul frontend."
+    "limit": "Les scopes optionnels requestables ne suffisent pas à autoriser un tenant. TLS et gestion de secrets nécessaires en production. Tests positifs marchand et négatifs rôle/scope encore incomplets."
   },
   {
     "group": "business",
@@ -85,18 +85,18 @@ const nodes: Node[] = [
     "group": "business",
     "id": "catalog",
     "name": "Catalog",
-    "status": "Service parallèle (shadow)",
+    "status": "Service parallèle ; import réel préparé, désactivé",
     "role": "Offres, prix des produits et historique des prix.",
-    "flow": "La base parallèle (shadow) reçoit des lots isolés et enregistre les événements Outbox. Le backend historique reste la source de vérité jusqu'à la bascule des écritures.",
+    "flow": "Possède affiliate_catalog, les offres, snapshots, Outbox et reçus d'import. Backfill cohérent depuis le backend historique, puis import synthétique par lots. L'API POST /api/v1/catalog/imports est implémentée mais refuse les écritures réelles tant que catalog_import_control n'est pas active. Le backend historique reste propriétaire.",
     "stack": "Symfony, PostgreSQL, Outbox",
     "links": [
       "feed",
       "search",
       "rabbitmq"
     ],
-    "why": "PostgreSQL garantit une mise à jour atomique des offres, historiques et Outbox. L'Outbox évite de perdre un événement entre commit SQL et publication.",
+    "why": "PostgreSQL et Doctrine DBAL assurent une transaction locale pour offres, historique, Outbox et reçu. Les verrous transactionnels et le hash du corps rendent les imports sûrs face aux retries. Le write fence prépare un transfert unique d'autorité sans dual-write incontrôlé.",
     "example": "Une offre passe de 799 à 749 euros ; conserver la version et produire OfferUpdated.",
-    "limit": "Le service shadow ne possède pas encore les écritures de production."
+    "limit": "Pas de bascule réelle : activation non exposée, routage gateway absent, référence marchand à synchroniser, tests actifs et réconciliation finale à terminer."
   },
   {
     "group": "business",
@@ -104,16 +104,16 @@ const nodes: Node[] = [
     "name": "Feed Import",
     "status": "Service parallèle (shadow)",
     "role": "Sources de catalogues, fichiers et tâches d'importation.",
-    "flow": "Stocke les CSV dans RustFS, déclenche leur validation via Symfony Messenger et transmet les lots au service Catalog parallèle. L'import historique reste la source de vérité.",
-    "stack": "Symfony Messenger, RustFS, PostgreSQL",
+    "flow": "Le fichier original est conservé dans RustFS ; PostgreSQL garde le job durable. Le dispatch publie seulement son UUID dans Messenger. Le worker verrouille le job, valide le CSV et transmet un lot déterministe à Catalog avec Idempotency-Key. OAuth2 client credentials est pris en charge et a été testé en mode oauth.",
+    "stack": "Symfony Messenger, RabbitMQ, RustFS, PostgreSQL, OAuth2, Symfony HttpClient",
     "links": [
       "rustfs",
       "rabbitmq",
       "catalog"
     ],
-    "why": "RustFS sépare les fichiers volumineux des données métier ; Messenger et RabbitMQ découplent upload et traitement ; PostgreSQL conserve l'état du job.",
+    "why": "Le stockage S3 évite de placer les fichiers dans les messages. SKIP LOCKED permet à plusieurs dispatchers de réclamer des jobs sans attendre les mêmes lignes ; les confirms précèdent dispatched_at. Le client OAuth2 possède une identité dédiée plutôt qu'un secret partagé entre services.",
     "example": "Un CSV est stocké puis validé ; le worker envoie les lignes normalisées à Catalog.",
-    "limit": "Les retries exigent un identifiant stable ; limiter tailles de fichiers et lots."
+    "limit": "Le mode shared reste la valeur de configuration par défaut ; le mode oauth refuse le secret partagé. En cas d'épuisement des retries techniques, inspecter le failed transport ; ne pas effacer dispatched_at arbitrairement. Le flux réel vers Catalog n'est pas encore activé."
   },
   {
     "group": "business",
@@ -121,16 +121,16 @@ const nodes: Node[] = [
     "name": "Search",
     "status": "Service extrait / activation optionnelle",
     "role": "Recherche de produits, filtres et comparaison des prix.",
-    "flow": "Consomme les événements du catalogue pour alimenter un modèle de lecture indépendant et, éventuellement, indexer les données dans Elasticsearch. La bascule via la passerelle est configurable.",
-    "stack": "Symfony, PostgreSQL, Elasticsearch, CQRS",
+    "flow": "Service extrait avec base affiliate_search, projection SQL et worker AMQP. SearchProjection valide les UUID, le schéma et les versions, conserve les snapshots historiques, déduplique par Inbox et ne remplace une offre que par une version supérieure. Un backlog transactionnel synchronise Elasticsearch. Le routage public reste optionnel.",
+    "stack": "Symfony, RoadRunner, PostgreSQL, Doctrine DBAL, RabbitMQ, Elasticsearch, CQRS",
     "links": [
       "catalog",
       "rabbitmq",
       "elastic"
     ],
-    "why": "CQRS permet d'optimiser les lectures indépendamment des écritures. Elasticsearch apporte recherche floue, filtres et facettes ; PostgreSQL conserve la projection structurée.",
+    "why": "CQRS sépare les lectures des écritures. Doctrine DBAL et les contraintes SQL assurent l'intégrité de la projection. RoadRunner maintient deux processus PHP, mais recrée le kernel Symfony par requête pour limiter les fuites d'état. Elasticsearch optimise recherche floue, EAN, filtres et facettes.",
     "example": "Rechercher « smartfone » et comparer les offres par EAN.",
-    "limit": "La projection peut être en retard ; elle doit être reconstruisible et les consommateurs idempotents."
+    "limit": "Les lectures Elasticsearch sont éventuellement cohérentes. Le service dépend encore de l'autorité partenaire historique pour les droits. Le rollback du gateway et les pannes d'autorisation restent à tester. Le benchmark local ne constitue pas un SLA."
   },
   {
     "group": "business",
@@ -305,15 +305,15 @@ const nodes: Node[] = [
     "name": "Redis",
     "status": "Profil optionnel",
     "role": "Cache rapide et données temporaires.",
-    "flow": "Permet des lectures à faible latence. Le cache ne constitue pas le registre financier de référence.",
+    "flow": "Cache des clés publiques JWKS (pas des tokens ni décisions d'autorisation). TTL 300 s, cooldown 5 s, verrou de refresh 10 s, timeout 2 s ; après trois échecs, circuit breaker 30 s. En cas de panne Redis, accès direct au JWKS de confiance.",
     "stack": "Clé-valeur, TTL",
     "links": [
       "search",
       "catalog"
     ],
-    "why": "Les données en mémoire et TTL rendent Redis adapté aux accès fréquents et temporaires.",
+    "why": "Éviter une requête Keycloak par JWT et limiter les refresh storms lors de rotation de clés. Le circuit breaker protège une dépendance défaillante.",
     "example": "Mettre en cache des informations d'autorisation selon la configuration.",
-    "limit": "Prévoir invalidation et comportement en cas de panne ; jamais comme registre financier."
+    "limit": "Fail closed pour clé inconnue quand le refresh est bloqué ; aucune clé périmée après TTL. Révocation d'urgence peut nécessiter purge du cache. Fallback direct sans rate limiting distribué."
   },
   {
     "group": "infra",
@@ -351,14 +351,14 @@ const nodes: Node[] = [
     "name": "Elasticsearch",
     "status": "Profil optionnel",
     "role": "Index de recherche et agrégations.",
-    "flow": "La projection de recherche, reconstruisible, permet la recherche approximative, les filtres et les facettes.",
+    "flow": "Search utilise un index dédié affiliate-search-offers-v1 et un alias ; le shadow Catalog/Search utilise affiliate-search-shadow-offers. Les mises à jour utilisent external_gte et un backlog durable. Si Elasticsearch est indisponible, la projection SQL reste disponible et les documents pending sont repris.",
     "stack": "Index de recherche, CQRS",
     "links": [
       "search"
     ],
     "why": "L'index inversé accélère la recherche textuelle et les facettes ; un index séparé évite de charger la base transactionnelle.",
     "example": "Filtrer des offres par marchand et prix avec tolérance aux fautes.",
-    "limit": "Index reconstruisible ; surveiller le retard d'indexation et les erreurs."
+    "limit": "Un shard, zéro réplica en local ; rebuild manuel --requeue-all après perte de données. Le test de panne du shadow a confirmé la reprise, pas une HA de production."
   },
   {
     "group": "infra",
@@ -392,6 +392,112 @@ const nodes: Node[] = [
     "why": "Prometheus collecte les métriques, Grafana les visualise, Loki centralise les logs, Tempo stocke les traces et OpenTelemetry standardise l'instrumentation.",
     "example": "Suivre une requête lente du gateway au backend et corréler les erreurs.",
     "limit": "Ne pas journaliser de secrets ; mesurer avant de revendiquer une disponibilité ou capacité."
+  },
+  {
+    "group": "business",
+    "id": "legacy",
+    "name": "Backend Symfony historique",
+    "status": "Autorité actuelle",
+    "role": "Monolithe modulaire qui possède encore les données et les opérations réelles.",
+    "flow": "Assure les API publiques restantes, les mappings tenant et les écritures métier. Migration 021 : les writers Catalog/Feed prennent FOR SHARE sur une ligne de contrôle ; le passage paused attend la fin des transactions.",
+    "stack": "Symfony, PostgreSQL, Doctrine, Strangler Fig",
+    "why": "Réduire le risque de migration : extraire un contexte à la fois, conserver la possibilité de rollback avant transfert d'autorité.",
+    "example": "Un import est bloqué par le fence, puis reprend en mode legacy.",
+    "limit": "Les anciens binaires et le SQL direct contournent le garde applicatif ; déployer tous les writers avant la pause.",
+    "links": [
+      "gateway",
+      "catalog",
+      "feed",
+      "search",
+      "postgres"
+    ]
+  },
+  {
+    "group": "business",
+    "id": "search-shadow",
+    "name": "Search Shadow",
+    "status": "Déploiement isolé testé",
+    "role": "Projection indépendante pour les événements synthétiques Catalog.",
+    "flow": "Même image que Search, port 8104, base affiliate_search_shadow, queue catalog.shadow.search et alias Elasticsearch distinct. Refuse les marchands non réservés.",
+    "stack": "Symfony, PostgreSQL, AMQP, Elasticsearch",
+    "why": "Tester les événements et les replays sans polluer le flux public.",
+    "example": "Quatre événements traités, trois documents, replay de quatre doublons sans nouvelle indexation ; reprise après panne ES documentée.",
+    "limit": "Pas de route gateway ni worker continu ; traitement manuel par lots pour économiser la RAM.",
+    "links": [
+      "catalog",
+      "rabbitmq",
+      "elastic",
+      "postgres"
+    ]
+  },
+  {
+    "group": "infra",
+    "id": "feed-worker",
+    "name": "Feed Shadow Worker",
+    "status": "Déploiement parallèle",
+    "role": "Consommateur asynchrone des tâches d'import.",
+    "flow": "Messenger consomme affiliate.feed.shadow.validate ; verrouille le job, relit RustFS, valide et transmet les lots à Catalog. Trois retries exponentiels puis transport failed.",
+    "stack": "Symfony Messenger, AMQP, RustFS, OAuth2",
+    "why": "Découpler API et traitement coûteux et permettre reprise après incident.",
+    "example": "Un job 3/3 est importé avec reçu Catalog.",
+    "limit": "Épuisement des retries techniques : job SQL encore queued/dispatched ; inspection du transport failed nécessaire.",
+    "links": [
+      "feed",
+      "rabbitmq",
+      "rustfs",
+      "catalog",
+      "keycloak"
+    ]
+  },
+  {
+    "group": "infra",
+    "id": "search-worker",
+    "name": "Search Worker",
+    "status": "Déploiement extrait",
+    "role": "Consommateur d'événements et synchronisation de l'index.",
+    "flow": "Boucle CLI AMQP distincte du serveur HTTP ; projection transactionnelle, ACK après commit, retries puis dead queue ; commande ElasticSync pour le backlog.",
+    "stack": "PHP ext-amqp, PostgreSQL, Elasticsearch",
+    "why": "Faire évoluer indépendamment le débit de lecture HTTP et le débit des projections.",
+    "example": "Une offre modifiée est projetée puis indexée sans bloquer Catalog.",
+    "limit": "Surveiller lag et DLQ ; une file classique ne garantit pas une dead-letter transfer sans perte en toute panne broker.",
+    "links": [
+      "search",
+      "rabbitmq",
+      "elastic",
+      "postgres"
+    ]
+  },
+  {
+    "group": "infra",
+    "id": "core",
+    "name": "Affiliate Core",
+    "status": "Bibliothèque technique",
+    "role": "Package Composer partagé entre services.",
+    "flow": "Fournit notamment EventIdentifier pour la validation des identifiants ; les entités métier et credentials ne sont pas partagés.",
+    "stack": "Composer, PHP",
+    "why": "Réutiliser de petits contrats techniques sans coupler les domaines.",
+    "example": "SearchProjection vérifie les UUID d'événement, offre et marchand.",
+    "limit": "Ne pas présenter le package comme un bundle Symfony complet ni un service réseau.",
+    "links": [
+      "search",
+      "catalog"
+    ]
+  },
+  {
+    "group": "infra",
+    "id": "delivery",
+    "name": "CI/CD · Kubernetes · k6",
+    "status": "Socle opérationnel",
+    "role": "Qualité, déploiement et mesure de performance.",
+    "flow": "Search CI indépendante, PHPUnit/PHPStan/PHP CS Fixer, manifests Deployment/ClusterIP/HPA, benchmark k6 et OpenAPI/Swagger optionnel.",
+    "stack": "GitHub Actions, Kubernetes, k6, OpenAPI",
+    "why": "Rendre les services testables et déployables indépendamment, mesurer avant de scaler.",
+    "example": "Dry-run Kubernetes validé ; benchmark local 180 requêtes réussies.",
+    "limit": "Déploiement cluster, couverture complète et validation CI finale non démontrés ; HPA 1–3 est une estimation.",
+    "links": [
+      "search",
+      "observability"
+    ]
   }
 ]
 const groups = [{"id":"edge","title":"Accès et identité"},{"id":"business","title":"Domaines métier (Bounded Contexts)"},{"id":"bus","title":"Intégration asynchrone"},{"id":"infra","title":"Données et infrastructure"},{"id":"observability","title":"Observabilité"}]
@@ -443,19 +549,19 @@ const edges: Edge[] = [
     "to": "rabbitmq",
     "protocol": "AMQP / Messenger",
     "status": "Shadow",
-    "how": "Le relais publie une tâche ; le worker valide le fichier et poursuit l'import.",
-    "data": "Identifiant du job ; le worker retrouve le fichier.",
+    "how": "app:feed:dispatch réclame jusqu'à 100 jobs par SKIP LOCKED, publie avec confirms, puis marque dispatched_at. Le handler accepte les doublons.",
+    "data": "UUID du job ; échange affiliate.feed.shadow et queue affiliate.feed.shadow.validate ; transport affiliate.feed.shadow.failed.",
     "why": "Découpler réception et traitement, permettre les retries."
   },
   {
     "id": 5,
     "from": "feed",
     "to": "catalog",
-    "protocol": "HTTP / REST",
-    "status": "Shadow",
-    "how": "Le worker transmet un lot normalisé à POST /internal/catalog/shadow-batch.",
-    "data": "JSON merchantId/rows, Idempotency-Key UUID et X-Feed-Catalog-Secret.",
-    "why": "Obtenir un reçu synchrone ; même job et même corps renvoient le résultat stocké, corps différent : 409. Secret local, pas une sécurité de production."
+    "protocol": "REST / OAuth2 + idempotence",
+    "status": "Shadow ; OAuth testé",
+    "how": "Le worker appelle POST /internal/catalog/shadow-batch. En mode oauth, Catalog vérifie JWT, subject, azp, rôle et scope ; aucun fallback vers secret partagé. Un 401 déclenche un renouvellement du token puis un seul retry.",
+    "data": "JSON merchantId/rows, Idempotency-Key UUID, Authorization: Bearer ; mode shared seulement si explicitement configuré.",
+    "why": "Reçu synchrone et déduplication par job/hash ; 409 si même clé avec corps différent. OAuth machine testé localement, pas de flux réel."
   },
   {
     "id": 6,
@@ -473,9 +579,9 @@ const edges: Edge[] = [
     "to": "search",
     "protocol": "AMQP / événements",
     "status": "Service extrait",
-    "how": "Search consomme catalog.search.v2, liée à affiliate.catalog.",
+    "how": "Queue catalog.search.v2 liée à affiliate.catalog ; déclarée avant replay. Transaction locale, Inbox et ACK après commit. Trois retries via TTL de 10 s puis dead queue.",
     "data": "OfferCreated / OfferUpdated ; transaction locale, Inbox puis ACK.",
-    "why": "Relecture idempotente et projection indépendante ; retries puis DLQ."
+    "why": "Éviter les trous de replay/live ; versions monotones et déduplication protègent la projection."
   },
   {
     "id": 8,
@@ -483,9 +589,9 @@ const edges: Edge[] = [
     "to": "elastic",
     "protocol": "HTTP / JSON",
     "status": "Profil optionnel",
-    "how": "Le worker synchronise la projection vers Elasticsearch via un backlog durable.",
+    "how": "Backlog search_index_pending ajouté dans la transaction de projection ; sync séparée, external_gte, conservation pending en cas d'erreur.",
     "data": "Documents produits et requêtes de recherche.",
-    "why": "Recherche floue et facettes sans charger les écritures métier."
+    "why": "Reprendre après une panne ou perte de réponse sans perdre la projection SQL."
   },
   {
     "id": 9,
@@ -693,8 +799,8 @@ const edges: Edge[] = [
     "to": "redis",
     "protocol": "RESP / cache",
     "status": "Profil optionnel",
-    "how": "Le service peut mettre en cache des informations d'autorisation selon configuration.",
-    "data": "Clés temporaires et TTL.",
+    "how": "Cache JWKS, cooldown, lease et circuit breaker ; fallback direct vers JWKS de confiance si Redis indisponible.",
+    "data": "Clés publiques JWKS ; TTL 300 s. Pas de cache d'autorisation.",
     "why": "Réduire les lectures répétées sans rendre le cache autoritaire."
   },
   {
@@ -716,6 +822,248 @@ const edges: Edge[] = [
     "how": "Instrumenter les traitements et corréler les jobs.",
     "data": "Identifiant de corrélation, métriques.",
     "why": "Observer les échecs et le débit."
+  },
+  {
+    "id": 32,
+    "from": "gateway",
+    "to": "legacy",
+    "protocol": "HTTP / REST",
+    "status": "Historique",
+    "how": "Le gateway conserve les routes publiques non extraites et les routes Search par défaut.",
+    "data": "Requêtes HTTP autorisées.",
+    "why": "Rollback explicite sans suppression de données."
+  },
+  {
+    "id": 33,
+    "from": "search",
+    "to": "legacy",
+    "protocol": "HTTP interne / autorisation",
+    "status": "Implémenté",
+    "how": "POST /internal/authorization/search vérifie clé API et tenant mapping ; secret dédié.",
+    "data": "Identité et permission offers:read ; 401, 403 ou 503 selon échec.",
+    "why": "Pas d'accès aux tables partenaires ni cache des décisions."
+  },
+  {
+    "id": 34,
+    "from": "catalog",
+    "to": "legacy",
+    "protocol": "HTTP interne / autorisation",
+    "status": "Implémenté",
+    "how": "POST /internal/authorization/catalog délègue le mapping marchand ; les droits JWT sont vérifiés localement.",
+    "data": "catalog:read/write, feeds:read/write selon route ; clés API seulement pour lectures compatibles.",
+    "why": "Préserver autorité tenant durant migration."
+  },
+  {
+    "id": 35,
+    "from": "feed-worker",
+    "to": "keycloak",
+    "protocol": "OAuth2 client credentials",
+    "status": "Testé localement",
+    "how": "Le client confidentiel affiliate-feed-service obtient un token court ; cache jusqu'à 15 s avant expiration, max 300 s.",
+    "data": "scope catalog:import ; access token, aucun refresh token.",
+    "why": "Identité machine dédiée et renouvellement contrôlé."
+  },
+  {
+    "id": 36,
+    "from": "feed-worker",
+    "to": "catalog",
+    "protocol": "REST / Bearer JWT",
+    "status": "Shadow testé",
+    "how": "CatalogClient envoie le lot au shadow-batch et vérifie que accepted + rejected correspond au nombre de lignes.",
+    "data": "Idempotency-Key, JSON, JWT ; retry unique après 401.",
+    "why": "Ne pas dupliquer les effets après perte de réponse."
+  },
+  {
+    "id": 37,
+    "from": "rabbitmq",
+    "to": "feed-worker",
+    "protocol": "AMQP / Messenger",
+    "status": "Shadow testé",
+    "how": "Le worker consomme la queue de validation avec retries exponentiels et failed transport.",
+    "data": "UUID du job.",
+    "why": "Job terminal = no-op ; distinguer erreur de données et panne technique."
+  },
+  {
+    "id": 38,
+    "from": "feed-worker",
+    "to": "rustfs",
+    "protocol": "API S3",
+    "status": "Shadow testé",
+    "how": "Relit le fichier original pour valider les lignes.",
+    "data": "Bucket et clé objet.",
+    "why": "Rejouer sans dépendre du disque du conteneur."
+  },
+  {
+    "id": 39,
+    "from": "rabbitmq",
+    "to": "search-shadow",
+    "protocol": "AMQP / shadow",
+    "status": "Testé localement",
+    "how": "catalog.shadow.search est liée uniquement à affiliate.catalog.shadow ; replay isolé.",
+    "data": "OfferCreated/Updated synthétiques.",
+    "why": "Éviter toute pollution de Search public."
+  },
+  {
+    "id": 40,
+    "from": "search-shadow",
+    "to": "postgres",
+    "protocol": "SQL",
+    "status": "Testé localement",
+    "how": "Projection dans affiliate_search_shadow ; Inbox, historique et pending index.",
+    "data": "Transactions et versions.",
+    "why": "Isolation de la base live."
+  },
+  {
+    "id": 41,
+    "from": "search-shadow",
+    "to": "elastic",
+    "protocol": "HTTP / index dédié",
+    "status": "Testé localement",
+    "how": "Synchronisation via alias affiliate-search-shadow-offers ; reprise du backlog après panne.",
+    "data": "Documents synthétiques versionnés.",
+    "why": "Isolation de l'index public."
+  },
+  {
+    "id": 42,
+    "from": "rabbitmq",
+    "to": "search-worker",
+    "protocol": "AMQP",
+    "status": "Implémenté",
+    "how": "Consommation par boucle CLI distincte.",
+    "data": "Événements versionnés, ACK après commit.",
+    "why": "Séparation du runtime HTTP."
+  },
+  {
+    "id": 43,
+    "from": "search-worker",
+    "to": "elastic",
+    "protocol": "HTTP / backlog",
+    "status": "Implémenté",
+    "how": "Commande app:search:elastic:sync synchronise les pending.",
+    "data": "Document et version externe.",
+    "why": "Reprise indépendante du broker."
+  },
+  {
+    "id": 44,
+    "from": "legacy",
+    "to": "postgres",
+    "protocol": "SQL / write fence",
+    "status": "Testé localement",
+    "how": "FOR SHARE sur la ligne de contrôle pour chaque transaction gardée ; passage paused attend les writers.",
+    "data": "Mode legacy/paused et verrous SQL.",
+    "why": "Prévenir les écritures concurrentes au moment de la migration."
+  },
+  {
+    "id": 45,
+    "from": "catalog",
+    "to": "keycloak",
+    "protocol": "JWT / JWKS",
+    "status": "Implémenté",
+    "how": "Vérification locale du token marchand ou machine avec clés publiques JWKS.",
+    "data": "Signature, issuer, audience, expiration, scopes, rôle, subject.",
+    "why": "Fail closed et séparation des droits."
+  },
+  {
+    "id": 46,
+    "from": "catalog",
+    "to": "redis",
+    "protocol": "RESP / JWKS",
+    "status": "Implémenté",
+    "how": "Cache de clés publiques pour validation locale.",
+    "data": "TTL et verrou de refresh.",
+    "why": "Limiter la charge Keycloak."
+  }
+]
+const evidence = [
+  {
+    "area": "Search",
+    "node": "search",
+    "title": "Isolation du service et projection",
+    "mechanism": "Le kernel indépendant nécessitait DoctrineBundle ; la configuration Messenger Feed héritée a été retirée. Replay SQL corrigé avec heredoc littéral. Inbox, version supérieure et historique protègent contre doublons et désordre.",
+    "result": "10 événements appliqués, 10 doublons ignorés ; comparaison et historique validés. Quatre routes gateway HTTP 200 avec marqueur Search.",
+    "next": "Rollback navigateur et tests d'autorisation négatifs à compléter.",
+    "source": "docs/microservices/migration-plan.md"
+  },
+  {
+    "area": "Search",
+    "node": "search",
+    "title": "Indexation résistante aux pannes",
+    "mechanism": "Backlog SQL transactionnel, external_gte et index/alias dédiés ; la projection ne dépend pas du succès immédiat d'Elasticsearch.",
+    "result": "14 documents indexés et zéro pending sur Search ; panne ES shadow suivie d'une reprise documentée.",
+    "next": "Rebuild manuel et HA non validée.",
+    "source": "docs/microservices/search-elasticsearch.md"
+  },
+  {
+    "area": "Search",
+    "node": "search",
+    "title": "Performance et exploitation",
+    "mechanism": "RoadRunner : deux workers PHP, recyclage après 100 requêtes, kernel recréé par requête. Histogrammes HTTP, Grafana, k6 et HPA. Regex Traefik corrigée pour préserver l'ancre de fin.",
+    "result": "Baseline locale P95 : legacy 95,41 ms ; Search SQL 228,32 ms ; avancé 248,16 ms ; gateway 1710 ms. 180 requêtes réussies.",
+    "next": "Charge et concurrence différentes (gateway 1 VU, direct 2), faible échantillon ; pas de gain RoadRunner ni SLA démontré.",
+    "source": "docs/microservices/search-benchmark.md"
+  },
+  {
+    "area": "Catalog",
+    "node": "catalog",
+    "title": "Backfill et cohérence",
+    "mechanism": "Snapshot repeatable-read, COPY temporaire, merge atomique ; conservation UUID, versions, timestamps et Outbox. Détection de conflits et exclusion du marchand réservé dans la parité.",
+    "result": "Snapshot documenté : 13 marchands et 17 offres/historiques/Outbox ; contrôles de parité OK.",
+    "next": "Pas de réplication continue ni synchronisation des suppressions.",
+    "source": "docs/microservices/catalog-backfill.md"
+  },
+  {
+    "area": "Feed / Catalog",
+    "node": "feed",
+    "title": "Import distribué et idempotence",
+    "mechanism": "Job SQL durable, RustFS, SKIP LOCKED, confirms, verrou du job ; reçu atomique avec hash du corps. Un script de test a été corrigé pour mktemp compatible BusyBox.",
+    "result": "Import 3/3 ; changement prix 49900 → 45900, version 1 → 2, deux snapshots, smoke test réussi.",
+    "next": "Fault injection retries encore à réaliser.",
+    "source": "docs/microservices/feed-catalog-update.md"
+  },
+  {
+    "area": "Search Shadow",
+    "node": "search-shadow",
+    "title": "Replay isolé et désordre",
+    "mechanism": "Base, queue et index dédiés ; replay décroissant en version, Inbox et règles monotones.",
+    "result": "4 événements, 3 documents, prix 45900/version 2 ; replay 4 doublons, zéro nouvel index ; reprise après panne ES.",
+    "next": "Pas de worker continu ni route publique.",
+    "source": "docs/microservices/catalog-search-shadow.md"
+  },
+  {
+    "area": "Sécurité",
+    "node": "keycloak",
+    "title": "OAuth2 machine et scopes marchand",
+    "mechanism": "Client confidentiel dédié, subject épinglé, azp, rôle et scope. Token cache court et retry 401 ; mode oauth interdit fallback secret. Scopes catalogue et feeds séparés.",
+    "result": "Mode oauth confirmé dans 3 conteneurs, import 3/3, secret refusé 401 ; 4 scopes provisionnés.",
+    "next": "TLS, tests positifs marchand et négatifs rôle/scope à compléter.",
+    "source": "docs/microservices/feed-oauth.md"
+  },
+  {
+    "area": "Catalog",
+    "node": "catalog",
+    "title": "Préparation du transfert de propriété",
+    "mechanism": "Fence historique transactionnel FOR SHARE ; API d'import réelle tenant-scoped avec contrôle paused/active, verrou marchand et reçu composite tenant/job.",
+    "result": "Pause historique bloque CLI, reprise legacy et parité OK. Nouvelle API implémentée mais désactivée.",
+    "next": "Pas de cutover réel ; test actif en base jetable, routing, réconciliation finale et relay live nécessaires.",
+    "source": "docs/microservices/catalog-production-import.md"
+  },
+  {
+    "area": "Redis",
+    "node": "redis",
+    "title": "Résilience JWKS",
+    "mechanism": "TTL, cooldown, lease, circuit breaker et fallback direct réduisent refresh storms ; fail closed pour clé inconnue.",
+    "result": "Mécanisme documenté ; pas de preuve de tous les tests de panne dans les documents examinés.",
+    "next": "Tester panne Redis/JWKS et révocation d'urgence.",
+    "source": "docs/jwks-resilience.md"
+  },
+  {
+    "area": "CI/CD",
+    "node": "delivery",
+    "title": "Qualité et portabilité",
+    "mechanism": "Correction Composer metadata, attente readiness Nuxt malgré resets, tests PHPUnit/PHPStan/fixer, OpenAPI Search, manifests HPA.",
+    "result": "Dry-run Kubernetes de quatre ressources validé ; métriques HTTP et Grafana confirmés localement.",
+    "next": "Exécution CI finale, cluster réel, OTLP de bout en bout à confirmer.",
+    "source": "docs/microservices/search-operations.md"
   }
 ]
 const selectedEdge = ref<Edge | null>(null)
@@ -730,9 +1078,9 @@ const open = ref(false)
 const query = ref('')
 const visible = computed(() => nodes.filter(n => [n.name,n.role,n.stack,n.status].join(' ').toLowerCase().includes(query.value.trim().toLowerCase())))
 function inspect(node: Node) { edgeOpen.value = false; selected.value = node; open.value = true }
-function related(node: Node) { return nodes.filter(n => node.links.includes(n.id)) }
+function related(node: Node) { const ids = new Set([...node.links,...nodeEdges(node.id).map(e=>e.from===node.id?e.to:e.from)]); return nodes.filter(n => ids.has(n.id)) }
 const scenarios = [
- { title: 'Import du catalogue produits', steps: ['feed','rustfs','rabbitmq','catalog','search','elastic'] },
+ { title: 'Import shadow : dispatch et traitement', steps: ['feed','rabbitmq','feed-worker','catalog','rabbitmq','search-shadow','elastic'] },
  { title: 'Clic et règlement financier', steps: ['tracking','temporal','fraud','revenue','rabbitmq','reporting'] },
  { title: 'Reporting en temps réel', steps: ['revenue','rabbitmq','reporting','mercure','frontend'] }
 ]
@@ -763,6 +1111,22 @@ function scenarioNodes(ids: string[]) { return ids.map(id => nodes.find(n => n.i
       <p v-if="!visible.length">Aucun composant trouvé.</p>
       <p class="muted small">Les couches représentent des regroupements conceptuels, et non des connexions directes entre tous les composants. Sélectionne un composant ou un scénario pour découvrir les relations spécifiques.</p>
     </section>
+    <section class="panel">
+      <div class="eyebrow">JOURNAL TECHNIQUE · 29 NOVEMBRE 2026</div>
+      <h2>Évolution du projet, problèmes résolus et preuves</h2>
+      <p class="muted mb-4">État documentaire de master jusqu’au commit e7d9b2d3. Les résultats locaux sont rapportés par le journal de migration ; ils ne sont pas des tests exécutés par cette page.</p>
+      <v-expansion-panels variant="accordion">
+        <v-expansion-panel v-for="item in evidence" :key="item.title" :title="item.area+' — '+item.title">
+          <v-expansion-panel-text>
+            <h4>Mécanisme et problème traité</h4><p class="mb-3">{{ item.mechanism }}</p>
+            <h4>Résultat documenté</h4><p class="mb-3">{{ item.result }}</p>
+            <h4>Reste à valider</h4><p class="mb-3">{{ item.next }}</p>
+            <p class="muted small">{{ item.source }}</p>
+            <v-btn class="mt-3" size="small" variant="outlined" @click="inspect(nodes.find(n=>n.id===item.node)!)">Ouvrir {{ name(item.node) }}</v-btn>
+          </v-expansion-panel-text>
+        </v-expansion-panel>
+      </v-expansion-panels>
+    </section>
     <section class="panel arch-connections">
       <h2>Communications entre composants</h2>
       <p class="muted">Chaque flèche représente une relation directionnelle documentée ou cible. Clique sur la liaison pour afficher le protocole, les données, le fonctionnement et sa justification.</p>
@@ -780,7 +1144,7 @@ function scenarioNodes(ids: string[]) { return ids.map(id => nodes.find(n => n.i
       <h2>Scénarios métier</h2><p class="muted">Exemples de parcours dans l’architecture cible.</p>
       <div v-for="scenario in scenarios" :key="scenario.title" class="arch-scenario">
         <h3>{{ scenario.title }}</h3>
-        <div class="arch-steps"><template v-for="(node,i) in scenarioNodes(scenario.steps)" :key="node.id"><span v-if="i" aria-hidden="true">→</span><v-btn size="small" variant="outlined" @click="inspect(node)">{{ node.name }}</v-btn></template></div>
+        <div class="arch-steps"><template v-for="(node,i) in scenarioNodes(scenario.steps)" :key="node.id+'-'+i"><span v-if="i" aria-hidden="true">→</span><v-btn size="small" variant="outlined" @click="inspect(node)">{{ node.name }}</v-btn></template></div>
       </div>
     </section>
     <v-dialog v-model="open" max-width="760" scrollable>
@@ -794,6 +1158,15 @@ function scenarioNodes(ids: string[]) { return ids.map(id => nodes.find(n => n.i
           <h3>Pourquoi ces technologies ?</h3><p class="mb-5">{{ selected.why }}</p>
           <h3>Exemple concret</h3><p class="mb-5">{{ selected.example }}</p>
           <h3>Limites et points de vigilance</h3><p class="mb-5">{{ selected.limit }}</p>
+          <template v-if="evidence.some(item=>item.node===selected?.id)">
+            <h3>Historique technique et validation</h3>
+            <div v-for="item in evidence.filter(item=>item.node===selected?.id)" :key="item.title" class="mb-5">
+              <h4>{{ item.title }}</h4><p>{{ item.mechanism }}</p>
+              <p class="mt-2"><strong>Résultat :</strong> {{ item.result }}</p>
+              <p><strong>À valider :</strong> {{ item.next }}</p>
+              <p class="muted small">{{ item.source }}</p>
+            </div>
+          </template>
           <h3>Liaisons documentées</h3><div class="arch-steps mb-5"><v-btn v-for="edge in nodeEdges(selected.id)" :key="edge.id" size="small" variant="outlined" @click="inspectEdge(edge)">{{ name(edge.from) }} → {{ name(edge.to) }}</v-btn></div>
           <h3>Composants associés</h3><div class="arch-steps mt-3"><v-btn v-for="node in related(selected)" :key="node.id" size="small" variant="outlined" @click="inspect(node)">{{ node.name }}</v-btn></div>
           <p class="muted small mt-5">Documentation de conception : docs/microservices/architecture.md et migration-plan.md. Le statut est descriptif et ne correspond pas à une sonde de santé.</p>
