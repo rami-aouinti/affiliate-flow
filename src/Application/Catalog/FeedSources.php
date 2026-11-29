@@ -61,6 +61,7 @@ final class FeedSources
     public function runOne(): bool
     {
         return $this->db->transactional(function (Connection $db): bool {
+            CatalogWriteFence::assertWritable($db);
             $source = $db->fetchAssociative('SELECT * FROM feed_sources WHERE enabled AND next_run_at <= now() ORDER BY next_run_at, id LIMIT 1 FOR UPDATE SKIP LOCKED');
             if (false === $source) {
                 return false;

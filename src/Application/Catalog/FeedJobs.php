@@ -31,6 +31,7 @@ final class FeedJobs
         }
 
         return $this->db->transactional(function (Connection $db) use ($merchant, $filename, $format, $content): string {
+            CatalogWriteFence::assertWritable($db);
             $db->fetchOne('SELECT id FROM merchants WHERE id = ? FOR UPDATE', [$merchant]);
             if ((int) $db->fetchOne("SELECT count(*) FROM feed_jobs WHERE merchant_id = ? AND status = 'queued'", [$merchant]) >= 10) {
                 throw new \InvalidArgumentException('At most ten queued imports per merchant.');
@@ -60,6 +61,7 @@ final class FeedJobs
     public function processOne(?string $id = null): bool
     {
         return $this->db->transactional(function (Connection $db) use ($id): bool {
+            CatalogWriteFence::assertWritable($db);
             $job = null === $id
                 ? $db->fetchAssociative("SELECT * FROM feed_jobs WHERE status = 'queued' ORDER BY created_at, id LIMIT 1 FOR UPDATE SKIP LOCKED")
                 : $db->fetchAssociative("SELECT * FROM feed_jobs WHERE status = 'queued' AND id = ? FOR UPDATE", [$id]);

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Presentation\Http;
 
 use App\Application\Catalog\FeedJobs;
+use App\Application\Catalog\CatalogWritesPaused;
 use App\Infrastructure\Security\PartnerAuthorization;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -37,6 +38,8 @@ final class FeedController
             $id = $this->jobs->enqueue($merchant, $data['filename'], $data['content']);
 
             return new JsonResponse(['id' => $id, 'status' => 'queued'], 202);
+        } catch (CatalogWritesPaused) {
+            return new JsonResponse(['detail' => 'Legacy catalog imports are temporarily paused.'], 503, ['Retry-After' => '60']);
         } catch (\InvalidArgumentException | \Symfony\Component\HttpFoundation\Exception\JsonException $exception) {
             return new JsonResponse(['detail' => 'Invalid feed or queue limit reached. Use CSV, XML or JSON up to 1 MiB.'], 400);
         }

@@ -35,6 +35,7 @@ final class CatalogService
         }
 
         return $this->db->transactional(function (Connection $db) use ($merchantId, $external, $title, $url, $price, $ean): string {
+            CatalogWriteFence::assertWritable($db);
             // Serialize catalog writes per merchant, including insertion of previously unseen offers.
             $merchantName = $db->fetchOne('SELECT name FROM merchants WHERE id = ? FOR UPDATE', [$merchantId]);
             if (false === $merchantName) {

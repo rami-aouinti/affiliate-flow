@@ -62,3 +62,5 @@ Phase 3.7.2 local evidence: HTTP health 200, job validated three rows via Messen
 Phase 3.7.3 local evidence: distributed job imported 3/3, receipt matches job ID, unchanged offers version 1, all parity checks pass, zero pending/failed. Phase 3.7.4 distributed price update acceptance script added; see [feed-catalog-update.md](feed-catalog-update.md). Runtime validation pending.
 
 Phase 3.7.4 local evidence: price 49900 to 45900, version 1 to 2, both history snapshots and smoke test passed. Phase 3.7.5 isolated Catalog/Search event projection implemented; see [catalog-search-shadow.md](catalog-search-shadow.md). Runtime validation pending.
+
+Phase 3.7.5 local evidence: four events processed, three ES documents, fuzzy query returned 45900/version 2, SQL history parity, replay four duplicates and zero indexed. ES outage recovered from pending backlog. Phase 3.8.1 persistent application write fence implemented; see [catalog-write-fence.md](catalog-write-fence.md). No authority transfer.
