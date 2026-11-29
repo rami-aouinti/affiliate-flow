@@ -16,7 +16,21 @@ services:
       $url: '%env(FEED_CATALOG_URL)%'
       $secret: '%env(FEED_CATALOG_SECRET)%'
       $authMode: '%env(FEED_CATALOG_AUTH_MODE)%'
+      $productionUrl: '%env(FEED_PRODUCTION_CATALOG_URL)%'
   App\Infrastructure\Import\ServiceTokenProvider:
     arguments:
       $url: '%env(FEED_TOKEN_URL)%'
       $secret: '%env(FEED_OAUTH_CLIENT_SECRET)%'
+  App\Infrastructure\Security\FeedAuthorization:
+    arguments:
+      $url: '%env(FEED_AUTH_URL)%'
+      $secret: '%env(CATALOG_AUTH_SECRET)%'
+  App\Application\Feed\MerchantFeedJobs:
+    arguments:
+      $enabled: '%env(FEED_PRODUCTION_ENABLED)%'
+  App\Application\Feed\FeedValidator:
+    arguments:
+      $productionEnabled: '%env(FEED_PRODUCTION_ENABLED)%'
+  App\Infrastructure\Console\DispatchFeedCommand:
+    arguments:
+      $productionEnabled: '%env(FEED_PRODUCTION_ENABLED)%'

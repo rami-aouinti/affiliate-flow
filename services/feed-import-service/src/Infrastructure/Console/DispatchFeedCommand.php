@@ -12,10 +12,10 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 
-#[AsCommand(name: 'app:feed:dispatch', description: 'Relay queued shadow jobs to Messenger')]
+#[AsCommand(name: 'app:feed:dispatch', description: 'Relay eligible queued jobs to Messenger')]
 final class DispatchFeedCommand extends Command
 {
-    public function __construct(private readonly Connection $db, private readonly MessageBusInterface $bus)
+    public function __construct(private readonly Connection $db, private readonly MessageBusInterface $bus, private readonly string $productionEnabled = '0')
     {
         parent::__construct();
     }
@@ -25,7 +25,7 @@ final class DispatchFeedCommand extends Command
         $count = 0;
         for ($i = 0; $i < 100; ++$i) {
             $sent = $this->db->transactional(function (Connection $db): bool {
-                $id = $db->fetchOne("SELECT id FROM feed_jobs WHERE status='queued' AND dispatched_at IS NULL ORDER BY created_at,id LIMIT 1 FOR UPDATE SKIP LOCKED");
+                $id = $db->fetchOne("SELECT id FROM feed_jobs WHERE status='queued' AND dispatched_at IS NULL AND (merchant_id='00000000-0000-4000-8000-000000000101' OR CAST(? AS text)='1') ORDER BY created_at,id LIMIT 1 FOR UPDATE SKIP LOCKED", [$this->productionEnabled]);
                 if ($id === false) {
                     return false;
                 }

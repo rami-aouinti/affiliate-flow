@@ -11,7 +11,7 @@ use Doctrine\DBAL\Connection;
 
 final class FeedValidator
 {
-    public function __construct(private readonly Connection $db, private readonly FeedObjectStorage $storage, private readonly FeedReader $reader, private readonly CatalogClient $catalog)
+    public function __construct(private readonly Connection $db, private readonly FeedObjectStorage $storage, private readonly FeedReader $reader, private readonly CatalogClient $catalog, private readonly string $productionEnabled = '0')
     {
     }
 
@@ -24,6 +24,9 @@ final class FeedValidator
                 : $db->fetchAssociative("SELECT * FROM feed_jobs WHERE id=? AND status='queued' FOR UPDATE", [$id]);
             if ($job === false) {
                 return ['processed'=>0];
+            }
+            if ($job['merchant_id'] !== '00000000-0000-4000-8000-000000000101' && $this->productionEnabled !== '1') {
+                throw new \RuntimeException('Production feed processing paused.');
             }
             // Storage failures roll back, allowing the job to be retried.
             $data = $this->storage->read((string) $job['object_key']);

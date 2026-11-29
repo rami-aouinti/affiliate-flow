@@ -8,7 +8,7 @@ use Symfony\Component\HttpClient\HttpClient;
 
 final class CatalogClient
 {
-    public function __construct(private readonly string $url, private readonly string $secret, private readonly ?ServiceTokenProvider $tokens = null, private readonly string $authMode = 'shared')
+    public function __construct(private readonly string $url, private readonly string $secret, private readonly ?ServiceTokenProvider $tokens = null, private readonly string $authMode = 'shared', private readonly string $productionUrl = '')
     {
     }
 
@@ -20,6 +20,11 @@ final class CatalogClient
         if ($this->authMode !== 'oauth' && ($this->authMode !== 'shared' || strlen($this->secret)<32)) {
             throw new \RuntimeException('Catalog integration not configured.');
         }
+        $production = $merchant !== '00000000-0000-4000-8000-000000000101';
+        if ($production && ($this->authMode !== 'oauth' || $this->productionUrl === '')) {
+            throw new \RuntimeException('Production import requires OAuth.');
+        }
+        $url = $production ? $this->productionUrl : $this->url;
         $payload = json_encode(['merchantId'=>$merchant,'rows'=>$rows], JSON_THROW_ON_ERROR);
         $headers = ['Idempotency-Key'=>$id,'Content-Type'=>'application/json'];
         if ($this->authMode === 'oauth') {
@@ -31,13 +36,13 @@ final class CatalogClient
             $headers['X-Feed-Catalog-Secret'] = $this->secret;
         }
         $http = HttpClient::create();
-        $response = $http->request('POST',$this->url,[
+        $response = $http->request('POST',$url,[
             'headers'=>$headers,'body'=>$payload,'timeout'=>15,'max_duration'=>30,'max_redirects'=>0,
         ]);
         if ($response->getStatusCode() === 401 && $this->authMode === 'oauth' && $this->tokens !== null) {
             $this->tokens->invalidate();
             $headers['Authorization'] = 'Bearer '.$this->tokens->token();
-            $response = $http->request('POST',$this->url,[
+            $response = $http->request('POST',$url,[
                 'headers'=>$headers,'body'=>$payload,'timeout'=>15,'max_duration'=>30,'max_redirects'=>0,
             ]);
         }

@@ -70,3 +70,5 @@ Phase 3.8.1 evidence: paused CLI import blocked, legacy resumed, all four parity
 Phase 3.8.2 local evidence: four scopes present, anonymous and invalid JWT all 401 after image recreation; positive merchant JWT and negative role/scope tests pending. Phase 3.8.3 machine identity implemented, see [feed-oauth.md](feed-oauth.md). No authority transfer.
 
 Phase 3.8.3 evidence: OAuth mode confirmed on all three containers, imported 3/3, shared secret refused 401. Phase 3.8.4 production-facing import API and ownership fence implemented, disabled by default; see [catalog-production-import.md](catalog-production-import.md).
+
+Phase 3.8.4 local evidence: migration 004 applied, routes present, negative auth and paused ownership smoke passed, historical parity OK; authorized merchant and active-path tests pending. Phase 3.8.5 feed routing preparation implemented with closed gates; see [production-feed-routing.md](production-feed-routing.md).

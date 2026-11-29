@@ -120,6 +120,10 @@ services:
       FEED_CATALOG_AUTH_MODE: ${FEED_CATALOG_AUTH_MODE:-shared}
       FEED_OAUTH_CLIENT_SECRET: ${FEED_OAUTH_CLIENT_SECRET:-}
       FEED_TOKEN_URL: http://keycloak:8080/realms/affiliate-flow/protocol/openid-connect/token
+      FEED_PRODUCTION_ENABLED: ${FEED_PRODUCTION_ENABLED:-0}
+      FEED_AUTH_URL: http://api:8080/internal/authorization/catalog
+      CATALOG_AUTH_SECRET: ${CATALOG_AUTH_SECRET:-}
+      FEED_PRODUCTION_CATALOG_URL: http://catalog-service:8080/internal/catalog/production-batch
       FEED_CATALOG_URL: http://catalog-service:8080/internal/catalog/shadow-batch
       FEED_AMQP_DSN: ${FEED_SHADOW_AMQP_DSN:-amqp://affiliate:affiliate_local@rabbitmq:5672/%2f}
     ports: ["127.0.0.1:8103:8080"]
@@ -161,3 +165,14 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+  feed-dispatcher:
+    profiles: [feed-dispatch]
+    build: *feed-shadow-build
+    environment: *feed-shadow-env
+    command: ["/bin/sh", "-c", "while true; do php bin/console app:feed:dispatch; sleep 5; done"]
+    restart: unless-stopped
+    depends_on:
+      feed-import-service:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy

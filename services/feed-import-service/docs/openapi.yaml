@@ -1,0 +1,58 @@
+openapi: 3.0.3
+info:
+  title: Merchant Feed API
+  version: 1.0.0
+paths:
+  /api/v1/feeds:
+    post:
+      security: [{bearerAuth: []}]
+      description: Requires merchant role and feeds:write. Intake disabled until cutover.
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [filename,content]
+              properties:
+                filename: {type: string, maxLength: 200}
+                content: {type: string, description: UTF-8 CSV JSON or XML up to 1 MiB}
+      responses:
+        '202': {description: Job accepted or existing job returned}
+        '400': {description: Invalid feed}
+        '401': {description: Unauthorized}
+        '403': {description: Forbidden}
+        '409': {description: Idempotency conflict}
+        '503': {description: Paused or unavailable}
+    get:
+      security: [{bearerAuth: []}]
+      description: Requires feeds:read. Latest 100 tenant jobs.
+      responses:
+        '200': {description: Tenant job history}
+        '401': {description: Unauthorized}
+        '403': {description: Forbidden}
+        '503': {description: Authorization unavailable}
+  /api/v1/feeds/{id}:
+    get:
+      security: [{bearerAuth: []}]
+      description: Requires feeds:read.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '200': {description: Tenant job details}
+        '401': {description: Unauthorized}
+        '403': {description: Forbidden}
+        '404': {description: Job not found}
+        '503': {description: Authorization unavailable}
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
