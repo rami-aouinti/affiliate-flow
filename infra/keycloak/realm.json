@@ -36,6 +36,48 @@
         "roles",
         "profile"
       ]
+    },
+    {
+      "clientId": "affiliate-web",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "protocol": "openid-connect",
+      "redirectUris": [
+        "http://localhost:3000/api/auth/callback"
+      ],
+      "webOrigins": [
+        "http://localhost:3000"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:3000/"
+      },
+      "protocolMappers": [
+        {
+          "name": "affiliate-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "affiliate-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ],
+      "optionalClientScopes": [
+        "offers:read",
+        "tracking:write",
+        "reports:read",
+        "campaigns:read",
+        "campaigns:write"
+      ],
+      "defaultClientScopes": [
+        "roles",
+        "profile"
+      ]
     }
   ],
   "roles": {

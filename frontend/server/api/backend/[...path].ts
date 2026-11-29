@@ -6,7 +6,11 @@ export default defineEventHandler(async event => {
     ? /^(offers|search\/advanced|publishers\/me|reports\/daily|campaigns)$/.test(path) || new RegExp('^campaigns/' + uuid + '$').test(path) || /^products\/[0-9]{13}\/(compare|price-history)$/.test(path)
     : method === 'POST' && (/^(tracking-links|campaigns)$/.test(path) || new RegExp('^campaigns/' + uuid + '/(deposits|status)$').test(path))
   if (!allowed) throw createError({ statusCode: 404, statusMessage: 'Unsupported endpoint' })
-  const headers: Record<string, string> = { 'X-Api-Key': getHeader(event, 'x-api-key') || '' }
+  if (method === 'POST') requireOrigin(event)
+  const headers: Record<string, string> = {}
+  const session = await currentSession(event)
+  if (session) headers.Authorization = 'Bearer ' + session.token
+  else headers['X-Api-Key'] = getHeader(event, 'x-api-key') || ''
   const key = getHeader(event, 'idempotency-key')
   if (key) headers['Idempotency-Key'] = key
   setResponseHeader(event, 'Cache-Control', 'no-store')
