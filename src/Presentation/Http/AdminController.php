@@ -16,7 +16,7 @@ final class AdminController
     {
     }
 
-    #[Route('/api/v1/admin/{section}', requirements: ['section' => 'overview|merchants|publishers|campaigns|fraud|finance|catalog|audit'], methods: ['GET'])]
+    #[Route('/api/v1/admin/{section}', requirements: ['section' => 'overview|merchants|publishers|campaigns|fraud|finance|catalog|audit|analytics'], methods: ['GET'])]
     public function read(Request $request, string $section): JsonResponse
     {
         $header = $request->headers->get('Authorization', '');
@@ -30,6 +30,15 @@ final class AdminController
         }
 
         $this->db->insert('admin_audit', ['subject' => $identity['subject'], 'operation' => 'read:'.$section]);
+        if ('analytics' === $section) {
+            $daily = $this->db->fetchAllAssociative("SELECT day, sum(recorded) AS recorded, sum(validated) AS validated, sum(rejected) AS rejected, sum(settled) AS settled, sum(unfunded) AS unfunded, sum(charge_minor) AS charge_minor, sum(publisher_minor) AS publisher_minor, sum(platform_minor) AS platform_minor FROM reporting_daily WHERE day >= (now() AT TIME ZONE 'UTC')::date - 89 GROUP BY day ORDER BY day");
+            $fraud = $this->db->fetchAllAssociative("SELECT extract(isodow FROM assessed_at AT TIME ZONE 'UTC')::int AS weekday, extract(hour FROM assessed_at AT TIME ZONE 'UTC')::int AS hour, count(*) AS assessed, count(*) FILTER (WHERE score >= 60) AS flagged FROM fraud_assessments WHERE assessed_at >= now() - interval '30 days' GROUP BY 1, 2 ORDER BY 1, 2");
+            $campaigns = $this->db->fetchAllAssociative('SELECT status, count(*) AS count, sum(balance_minor) AS balance_minor FROM campaigns GROUP BY status ORDER BY status');
+            $feeds = $this->db->fetchAllAssociative("SELECT status, count(*) AS count FROM feed_jobs WHERE created_at >= now() - interval '30 days' GROUP BY status ORDER BY status");
+
+            return new JsonResponse(['daily' => $daily, 'fraud' => $fraud, 'campaigns' => $campaigns, 'feeds' => $feeds], 200, ['Cache-Control' => 'no-store']);
+        }
+
         if ('overview' === $section) {
             $data = $this->db->fetchAssociative(
                 "SELECT (SELECT count(*) FROM merchants) AS merchants,

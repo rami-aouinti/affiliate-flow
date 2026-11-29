@@ -10,13 +10,16 @@ const publisherAccess = computed(()=>session.value.authenticated?session.value.r
 const merchantAccess = computed(()=>session.value.authenticated?session.value.roles.includes('merchant'):!!merchantKey.value)
 const adminAccess = computed(()=>session.value.authenticated&&session.value.roles.includes('platform-admin'))
 onMounted(async()=>{try{session.value=await $fetch('/api/auth/session');if(adminAccess.value){tab.value='admin';await loadAdmin()}else if(session.value.authenticated&&!publisherAccess.value&&merchantAccess.value)tab.value='merchant'}catch{}})
+type AdminAnalytics = {daily: {day:string;recorded:string;validated:string;rejected:string;settled:string;unfunded:string;charge_minor:string;publisher_minor:string;platform_minor:string}[];fraud:{weekday:number;hour:number;assessed:string;flagged:string}[];campaigns:{status:string;count:string;balance_minor:string}[];feeds:{status:string;count:string}[]}
+const adminAnalytics=ref<AdminAnalytics|null>(null)
+const reportLoaded=ref({publisher:false,merchant:false})
 const adminOverview = ref<Record<string,string|number>>({})
 const adminRows = ref<Record<string,unknown>[]>([])
 const adminSection = ref('merchants')
 const adminSections = ['merchants','publishers','campaigns','catalog','fraud','finance','audit']
 const adminMetrics = computed(()=>[{label:'Merchants',value:adminOverview.value.merchants},{label:'Publishers',value:adminOverview.value.publishers},{label:'Catalog offers',value:adminOverview.value.offers},{label:'Active campaigns',value:adminOverview.value.active_campaigns},{label:'Recorded clicks',value:adminOverview.value.clicks},{label:'Settled clicks',value:adminOverview.value.settled},{label:'Rejected clicks',value:adminOverview.value.rejected},{label:'Gross platform revenue',value:adminOverview.value.platform_minor===undefined?'—':money(adminOverview.value.platform_minor)}])
 const adminColumns = computed(()=>Object.keys(adminRows.value[0]||{}))
-function loadAdmin(){return run(async()=>{adminOverview.value=await api<Record<string,string|number>>('admin/overview','');adminRows.value=(await api<{items:Record<string,unknown>[]}>('admin/'+adminSection.value,'')).items})}
+function loadAdmin(){return run(async()=>{adminOverview.value=await api<Record<string,string|number>>('admin/overview','');adminAnalytics.value=await api<AdminAnalytics>('admin/analytics','');adminRows.value=(await api<{items:Record<string,unknown>[]}>('admin/'+adminSection.value,'')).items})}
 function selectAdmin(section:string){adminSection.value=section;adminRows.value=[];return loadAdmin()}
 function displayAdmin(key:string,value:unknown){if(value===null)return '—';if(key.endsWith('_minor')&&(typeof value==='number'||typeof value==='string'))return money(value);return typeof value==='object'?JSON.stringify(value):String(value)}
 
@@ -41,7 +44,7 @@ const historyGroups = computed(() => {
   return [...groups.values()].map(group => group.slice().sort((a,b) => a.version-b.version))
 })
 const historyMax = computed(() => Math.max(1,...history.value.map(h => Number(h.price_minor))))
-function navigate(id: string) { tab.value = id; drawer.value = false; error.value = ''; success.value = ''; if(id==='admin')void loadAdmin() }
+function navigate(id: string) { tab.value = id; drawer.value = false; error.value = ''; success.value = ''; if(id==='admin')void loadAdmin(); else if(id==='publisher'&&publisherAccess.value)void report('publisher');else if(id==='merchant'&&merchantAccess.value)void report('merchant') }
 function compare(offer: Offer) { if (!offer.ean) return; return run(async () => {
   const ean = offer.ean!
   const [result, prices] = await Promise.all([api<Comparison>('products/'+ean+'/compare',publisherKey.value),api<{items:History[]}>('products/'+ean+'/price-history',publisherKey.value)])
@@ -95,6 +98,7 @@ function report(role: 'publisher' | 'merchant') { return run(async () => {
   const result = await api<{ items: Daily[] }>('reports/daily', role === 'publisher' ? publisherKey.value : merchantKey.value, { query: { role } })
   if (role === 'publisher') publisherReport.value = result.items
   else merchantReport.value = result.items
+  reportLoaded.value[role]=true
 }) }
 function listCampaigns() { return run(async () => { campaigns.value = (await api<{ items: Campaign[] }>('campaigns', merchantKey.value)).items }) }
 function loadCampaign() { return run(async () => { campaign.value = await api<Campaign>('campaigns/' + campaignId.value, merchantKey.value) }) }
@@ -111,8 +115,8 @@ function fund() { return run(async () => {
 function changeStatus(status: string) { return run(async () => {
   campaign.value = await api<Campaign>('campaigns/' + campaignId.value + '/status', merchantKey.value, { method: 'POST', body: { status } })
 }) }
-watch(publisherKey, () => { offers.value = []; publisherReport.value = []; links.value = {}; comparison.value = null; history.value = []; detailOpen.value = false; searched.value = false; merchantFacets.value = []; merchantFilter.value = '' })
-watch(merchantKey, () => { campaigns.value = []; campaign.value = null; merchantReport.value = []; depositKey.value = '' })
+watch(publisherKey, () => { reportLoaded.value.publisher=false; offers.value = []; publisherReport.value = []; links.value = {}; comparison.value = null; history.value = []; detailOpen.value = false; searched.value = false; merchantFacets.value = []; merchantFilter.value = '' })
+watch(merchantKey, () => { reportLoaded.value.merchant=false; campaigns.value = []; campaign.value = null; merchantReport.value = []; depositKey.value = '' })
 watch(campaignId, () => { links.value = {}; campaign.value = null; depositKey.value = '' })
 </script>
 <template>
@@ -150,16 +154,19 @@ watch(campaignId, () => { links.value = {}; campaign.value = null; depositKey.va
             <section class="hero"><div><div class="hero-kicker">PLATFORM OPERATIONS</div><h2>Control center.<br>Complete visibility.</h2><p>Monitor synthetic affiliate activity, financial settlement and operational queues across tenants.</p><div class="hero-tags"><span>Restricted access</span><span>Read-only oversight</span><span>Audit trail</span></div></div></section>
             <div class="section-heading"><div><h2>Platform overview</h2><p>All-time totals · live PostgreSQL data</p></div><v-btn color="primary" :disabled="busy" @click="loadAdmin">Refresh dashboard ↗</v-btn></div>
             <div class="metric-grid"><section v-for="m in adminMetrics" :key="m.label" class="panel metric"><div class="metric-icon">▦</div><p>{{ m.label }}</p><strong>{{ m.value ?? '—' }}</strong><small>Platform total</small></section></div>
+            <PerformanceAnalytics role="admin" :rows="adminAnalytics?.daily||[]" :fraud="adminAnalytics?.fraud||[]" :campaign-groups="adminAnalytics?.campaigns||[]" :feed-groups="adminAnalytics?.feeds||[]" :loaded="!!adminAnalytics"/>
             <section class="panel mt-6"><div class="panel-heading"><div><h2>Financial reconciliation</h2><p>Settled synthetic CPC transactions</p></div></div><div class="comparison-kpis"><div v-for="key in ['charge_minor','publisher_minor','platform_minor']" :key="key"><small>{{ key==='charge_minor'?'Merchant spend':key==='publisher_minor'?'Publisher earnings':'Platform gross revenue' }}</small><strong>{{ adminOverview[key]===undefined?'—':money(adminOverview[key]!) }}</strong></div></div></section>
             <section class="panel mt-6"><div class="panel-heading"><div><h2>Processing queues</h2><p>Pending database work, not service health probes</p></div></div><div class="metric-grid"><div v-for="key in ['catalog_pending','tracking_pending','revenue_pending','index_pending']" :key="key" class="metric"><p>{{ key.replace('_',' ') }}</p><strong>{{ adminOverview[key]??'—' }}</strong></div></div></section>
             <section class="panel mt-6"><div class="panel-heading"><div><h2>Operations explorer</h2><p>Up to 100 records per section · read only</p></div></div><div class="status-actions mb-5"><v-btn v-for="section in adminSections" :key="section" :variant="adminSection===section?'flat':'outlined'" :color="adminSection===section?'primary':undefined" :disabled="busy" @click="selectAdmin(section)">{{ section }}</v-btn></div><v-table v-if="adminRows.length"><thead><tr><th v-for="key in adminColumns" :key="key">{{ key.replaceAll('_',' ') }}</th></tr></thead><tbody><tr v-for="(row,i) in adminRows" :key="i"><td v-for="key in adminColumns" :key="key">{{ displayAdmin(key,row[key]) }}</td></tr></tbody></v-table><p v-else class="empty-inline">No records loaded for this section.</p></section>
           </template>
           <template v-else-if="tab==='publisher'">
             <div class="metric-grid"><section v-for="m in metrics" :key="m.label" class="panel metric"><div class="metric-icon">↗</div><p>{{ m.label }}</p><strong>{{ m.value }}</strong><small>Reporting period · UTC</small></section></div>
+            <PerformanceAnalytics role="publisher" :rows="publisherReport" :loaded="reportLoaded.publisher"/>
             <section class="panel mt-6"><div class="panel-heading"><div><h2>Daily performance</h2><p>Recorded, validated and settled click events.</p></div><span class="pill">Live report</span></div><div v-if="publisherReport.length" class="bar-report"><div v-for="row in publisherReport.slice().reverse()" :key="row.day" class="bar-row"><span>{{ row.day }}</span><div class="bar-track"><div :style="{width: Math.min(100,Number(row.recorded)/Math.max(1,...publisherReport.map(r=>Number(r.recorded)))*100)+'%'}"></div></div><b>{{ row.recorded }}</b></div></div><p v-else class="empty-inline">Connect a publisher key and refresh the report.</p><v-table><thead><tr><th>UTC day</th><th>Recorded</th><th>Validated</th><th>Rejected</th><th>Settled</th><th>Unfunded</th><th>Earnings</th></tr></thead><tbody><tr v-for="row in publisherReport" :key="row.day"><td>{{ row.day }}</td><td>{{ row.recorded }}</td><td>{{ row.validated }}</td><td>{{ row.rejected }}</td><td>{{ row.settled }}</td><td>{{ row.unfunded }}</td><td class="table-money">{{ money(row.amount_minor) }}</td></tr></tbody></v-table></section>
           </template>
           <template v-else>
             <div class="metric-grid merchant-metrics"><section class="panel metric"><p>Advertising spend</p><strong>{{ money(total(merchantReport,'amount_minor')) }}</strong><small>Reported spend</small></section><section class="panel metric"><p>Campaign balance</p><strong>{{ campaign ? money(campaign.balance_minor) : '—' }}</strong><small>Selected campaign</small></section><section class="panel metric"><p>Settled clicks</p><strong>{{ total(merchantReport,'settled') }}</strong><small>Reporting period</small></section></div>
+            <PerformanceAnalytics role="merchant" :rows="merchantReport" :campaigns="campaigns" :loaded="reportLoaded.merchant"/>
             <div class="merchant-grid"><section class="panel"><div class="panel-heading"><div><h2>Campaign management</h2><p>Manage your existing campaign lifecycle.</p></div><v-btn variant="outlined" :disabled="busy || !merchantAccess" @click="listCampaigns">Load list</v-btn></div><v-select v-if="campaigns.length" v-model="campaignId" :items="campaigns" item-title="name" item-value="id" label="Choose campaign"/><v-text-field v-model="campaignId" label="Campaign UUID"/><v-btn color="primary" :disabled="busy || !merchantAccess || !campaignId" @click="loadCampaign">Load campaign</v-btn><div v-if="campaign" class="campaign-summary"><div><h3>{{ campaign.name }}</h3><small>Event version {{ campaign.stream_version }}</small></div><span class="pill">{{ campaign.status }}</span><strong>{{ money(campaign.balance_minor) }}</strong></div><div class="fund-grid mt-5"><v-text-field v-model="deposit" label="Deposit (cents)" type="number" hide-details/><v-btn :disabled="busy || !merchantAccess || !campaignId" @click="fund">Fund budget</v-btn></div><div class="mt-4 status-actions"><v-btn v-for="status in ['active','paused','closed']" :key="status" variant="outlined" :disabled="busy || !merchantAccess || !campaignId" @click="changeStatus(status)">{{ status }}</v-btn></div></section><section class="panel"><div class="panel-heading"><div><h2>New campaign</h2><p>Set your CPC and publisher share.</p></div></div><v-text-field v-model="name" label="Campaign name"/><v-text-field v-model="cpc" label="CPC (cents)" type="number"/><v-text-field v-model="share" label="Publisher share (cents)" type="number"/><v-btn color="primary" block :disabled="busy || !merchantAccess" @click="createCampaign">Create campaign ↗</v-btn></section></div>
             <section class="panel mt-6"><div class="panel-heading"><div><h2>Advertising performance</h2><p>Daily click and spend breakdown.</p></div></div><v-table><thead><tr><th>UTC day</th><th>Recorded</th><th>Rejected</th><th>Settled</th><th>Spend</th></tr></thead><tbody><tr v-for="row in merchantReport" :key="row.day"><td>{{ row.day }}</td><td>{{ row.recorded }}</td><td>{{ row.rejected }}</td><td>{{ row.settled }}</td><td>{{ money(row.amount_minor) }}</td></tr></tbody></v-table><p v-if="!merchantReport.length" class="empty-inline">Refresh the merchant report to see data.</p></section>
           </template>
