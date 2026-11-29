@@ -18,7 +18,20 @@ jobs:
       - name: Start frontend for smoke test
         run: docker run -d --name affiliate-web -p 127.0.0.1:3000:3000 affiliate-flow-frontend:latest
       - name: HTTP smoke test
-        run: curl --retry 20 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:3000/ -o /tmp/frontend.html
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl --connect-timeout 2 --max-time 5 -fsS http://127.0.0.1:3000/ -o /tmp/frontend.html; then
+              test -s /tmp/frontend.html
+              exit 0
+            fi
+            if [ "$(docker inspect -f '{{.State.Running}}' affiliate-web)" != true ]; then
+              echo 'Frontend container exited before readiness'
+              exit 1
+            fi
+            sleep 2
+          done
+          echo 'Frontend did not become ready'
+          exit 1
       - name: Logs
         if: failure()
         run: docker logs affiliate-web || true
