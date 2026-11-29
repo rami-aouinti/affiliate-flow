@@ -1,0 +1,5 @@
+FROM ghcr.io/roadrunner-server/roadrunner:2025.1.5 AS rr
+FROM affiliate-flow-api:local
+COPY --from=rr /usr/bin/rr /usr/local/bin/rr
+COPY infra/roadrunner/.rr.yaml /app/.rr.yaml
+CMD ["rr", "serve", "-c", "/app/.rr.yaml"]

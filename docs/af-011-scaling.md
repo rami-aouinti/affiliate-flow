@@ -1,0 +1,7 @@
+# RoadRunner and Kubernetes exercise
+
+Build the base image first: docker compose -f compose.yaml -f compose.rr.yaml build api. Then docker compose -f compose.yaml -f compose.rr.yaml up -d --build --wait api-rr. The original API remains on 8080 and the optional RoadRunner instance listens on 8090. Both share the demo database and broker. Apply migrations before testing. RoadRunner uses two workers and recycles after 100 requests, but creates a fresh Symfony kernel per request to avoid stale state. This is a conservative process-pool exercise, not a fully optimized persistent Symfony runtime.
+
+Run read-only k6 catalog test with BASE_URL=http://localhost:8090 PUBLISHER_KEY set in the environment: k6 run infra/k6/catalog.js. Thresholds are exercise goals, not measured production guarantees.
+
+Kubernetes manifest contains namespace, API Deployment, Service, resource limits, probes and CPU HPA. It is intentionally not a complete cluster: build/load affiliate-flow-rr:local into your cluster and create affiliate-backend-env Secret with the same environment keys as api-rr, pointing to reachable PostgreSQL/RabbitMQ and optional identity services. Apply migrations separately against that database. Metrics Server required for HPA. Do not copy Compose internal DNS names unless the services exist in Kubernetes. Start with one replica and stop unused Compose profiles to stay within memory limits. No cluster or load test has been executed by the commit.

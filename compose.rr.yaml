@@ -1,0 +1,35 @@
+services:
+  api:
+    image: affiliate-flow-api:local
+  api-rr:
+    build:
+      context: .
+      dockerfile: Dockerfile.rr
+    environment:
+      APP_ENV: dev
+      APP_SECRET: local-only-change-me
+      TRACKING_SECRET: ${TRACKING_SECRET:-local-development-tracking-secret-change-me}
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: ${POSTGRES_DB:-affiliate}
+      DB_USER: ${POSTGRES_USER:-affiliate}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-affiliate_local}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: ${RABBITMQ_DEFAULT_USER:-affiliate}
+      RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASS:-affiliate_local}
+      MESSENGER_TRANSPORT_DSN: "amqp://${RABBITMQ_DEFAULT_USER:-affiliate}:${RABBITMQ_DEFAULT_PASS:-affiliate_local}@rabbitmq:5672/%2f/messages"
+      OIDC_ISSUER: http://localhost:8081/realms/affiliate-flow
+      OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/affiliate-flow/protocol/openid-connect/token/introspect
+      OIDC_JWKS_URL: http://keycloak:8080/realms/affiliate-flow/protocol/openid-connect/certs
+      OIDC_CLIENT_ID: affiliate-api
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-local-demo-client-change-me}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ""
+    ports: ["127.0.0.1:8090:8080"]
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
