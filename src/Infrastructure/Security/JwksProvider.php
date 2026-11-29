@@ -65,6 +65,7 @@ final class JwksProvider
         }
     }
 
+    /** @phpstan-impure */
     private function refreshBlocked(Client $redis, string $prefix): bool
     {
         return null !== $redis->get($prefix.'open') || null !== $redis->get($prefix.'cooldown');
