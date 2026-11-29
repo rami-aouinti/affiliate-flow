@@ -98,10 +98,10 @@ services:
       retries: 10
   feed-import-service:
     profiles: [feed-shadow]
-    build:
+    build: &feed-shadow-build
       context: .
       dockerfile: services/feed-import-service/Dockerfile
-    environment:
+    environment: &feed-shadow-env
       APP_ENV: dev
       APP_SECRET: ${FEED_APP_SECRET:-local-feed-shadow-only}
       DB_HOST: postgres
@@ -113,6 +113,7 @@ services:
       FEED_S3_ACCESS_KEY: ${FEED_S3_ACCESS_KEY:-affiliate-local}
       FEED_S3_SECRET_KEY: ${FEED_S3_SECRET_KEY:-affiliate-local-storage-secret}
       FEED_S3_BUCKET: affiliate-feed-shadow
+      FEED_AMQP_DSN: ${FEED_SHADOW_AMQP_DSN:-amqp://affiliate:affiliate_local@rabbitmq:5672/%2f}
     ports: ["127.0.0.1:8103:8080"]
     depends_on:
       postgres:
@@ -122,3 +123,14 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+  feed-shadow-worker:
+    profiles: [feed-shadow]
+    build: *feed-shadow-build
+    environment: *feed-shadow-env
+    command: ["php", "bin/console", "messenger:consume", "feed_shadow", "--time-limit=3600", "--memory-limit=128M"]
+    restart: unless-stopped
+    depends_on:
+      feed-import-service:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy

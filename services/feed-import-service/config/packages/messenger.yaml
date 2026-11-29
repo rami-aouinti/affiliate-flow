@@ -1,0 +1,29 @@
+framework:
+  messenger:
+    failure_transport: feed_shadow_failed
+    transports:
+      feed_shadow:
+        dsn: '%env(FEED_AMQP_DSN)%'
+        options:
+          confirm_timeout: 5
+          exchange:
+            name: affiliate.feed.shadow
+            type: fanout
+          queues:
+            affiliate.feed.shadow.validate: {}
+        retry_strategy:
+          max_retries: 3
+          delay: 1000
+          multiplier: 2
+          max_delay: 10000
+      feed_shadow_failed:
+        dsn: '%env(FEED_AMQP_DSN)%'
+        options:
+          confirm_timeout: 5
+          exchange:
+            name: affiliate.feed.shadow.failed
+            type: fanout
+          queues:
+            affiliate.feed.shadow.failed: {}
+    routing:
+      App\Infrastructure\Messaging\ValidateFeed: feed_shadow

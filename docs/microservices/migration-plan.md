@@ -54,3 +54,5 @@ Phase 3.4 local evidence: three synthetic events published to isolated queue, re
 Phase 3.5 API key evidence: anonymous/invalid/publisher 401, merchant 200; JWT pending. Phase 3.6 tenant-scoped shadow read API and smoke script implemented; see [catalog-read-api.md](catalog-read-api.md). Runtime validation pending.
 
 Phase 3.6 local evidence: migration 002, snapshot 13 merchants/17 offers/history/outbox, all parity and catalog read smoke checks passed. Phase 3.7.1 isolated Feed Import storage/job lifecycle implemented; see [feed-shadow.md](feed-shadow.md). Validation pending.
+
+Phase 3.7.1 evidence: RustFS bucket, 296-byte CSV, job validated with 3 rows. HTTP health output not confirmed. Phase 3.7.2 shadow Messenger relay and consumer implemented; see [feed-messenger.md](feed-messenger.md).

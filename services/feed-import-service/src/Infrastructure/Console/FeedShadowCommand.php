@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Console;
 
 use App\Infrastructure\Import\FeedObjectStorage;
-use App\Infrastructure\Import\FeedReader;
+use App\Application\Feed\FeedValidator;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -18,7 +18,7 @@ final class FeedShadowCommand extends Command
 {
     private const MERCHANT = '00000000-0000-4000-8000-000000000101';
 
-    public function __construct(private readonly Connection $db, private readonly FeedObjectStorage $storage, private readonly FeedReader $reader)
+    public function __construct(private readonly Connection $db, private readonly FeedObjectStorage $storage, private readonly FeedValidator $validator)
     {
         parent::__construct();
     }
@@ -62,46 +62,7 @@ final class FeedShadowCommand extends Command
             throw new \InvalidArgumentException('Action must be init, submit or validate.');
         }
 
-        $result = $this->db->transactional(function (Connection $db): array {
-            $job = $db->fetchAssociative("SELECT * FROM feed_jobs WHERE status='queued' ORDER BY created_at,id LIMIT 1 FOR UPDATE SKIP LOCKED");
-            if ($job === false) {
-                return ['processed'=>0];
-            }
-            // Storage failures roll back, allowing the job to be retried.
-            $data = $this->storage->read((string) $job['object_key']);
-            $dir = sys_get_temp_dir().'/affiliate-feed-'.bin2hex(random_bytes(16));
-            if (!mkdir($dir, 0700)) {
-                throw new \RuntimeException('Cannot create temporary directory.');
-            }
-            $file = $dir.'/feed.'.$job['format'];
-            $rows = 0;
-            $status = 'validated';
-            try {
-                if (strlen($data)!==(int)$job['size_bytes'] || !hash_equals((string)$job['checksum'], hash('sha256',$data)) || !mb_check_encoding($data,'UTF-8')) {
-                    throw new \InvalidArgumentException('Invalid feed integrity or encoding.');
-                }
-                if (file_put_contents($file,$data) !== strlen($data)) {
-                    throw new \RuntimeException('Cannot write temporary feed.');
-                }
-                foreach ($this->reader->read($file) as $row) {
-                    if ($row === [] || ++$rows > 1000) {
-                        throw new \InvalidArgumentException('Invalid row or too many rows.');
-                    }
-                }
-                if ($rows === 0) {
-                    throw new \InvalidArgumentException('Empty feed.');
-                }
-            } catch (\InvalidArgumentException|\JsonException) {
-                $status = 'failed';
-            } finally {
-                if (is_file($file)) {
-                    unlink($file);
-                }
-                rmdir($dir);
-            }
-            $db->executeStatement('UPDATE feed_jobs SET status=?,row_count=?,finished_at=now() WHERE id=?',[$status,$rows,$job['id']]);
-            return ['processed'=>1,'id'=>$job['id'],'status'=>$status,'rows'=>$rows];
-        });
+        $result = $this->validator->validate();
         $output->writeln(json_encode($result, JSON_THROW_ON_ERROR));
         return ($result['status'] ?? '') === 'failed' ? Command::FAILURE : Command::SUCCESS;
     }
