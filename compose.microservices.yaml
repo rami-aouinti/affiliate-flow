@@ -1,13 +1,16 @@
 services:
   search-service:
     profiles: [microservices]
-    build:
+    build: &search-build
       context: .
       dockerfile: services/search-service/Dockerfile
-    environment:
+    environment: &search-env
       APP_ENV: dev
       APP_SECRET: ${SEARCH_SHADOW_SECRET:-}
       SEARCH_SHADOW_SECRET: ${SEARCH_SHADOW_SECRET:-}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: ${RABBITMQ_DEFAULT_USER:-affiliate}
+      RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASS:-affiliate_local}
       DB_HOST: postgres
       DB_PORT: "5432"
       DB_NAME: affiliate_search
@@ -24,3 +27,16 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+  search-worker:
+    profiles: [microservices]
+    build: *search-build
+    environment: *search-env
+    command: ["/bin/sh", "-c", "while true; do php bin/console app:search:consume --limit=100 && sleep 5 || sleep 10; done"]
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      search-service:
+        condition: service_healthy

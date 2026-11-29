@@ -4,8 +4,8 @@ Never remove the legacy route or table before parity, ownership and rollback gat
 | Phase | Deliverable | Acceptance gate | Status |
 |---|---|---|---|
 | 0 | Target architecture, ownership, contracts | Reviewed design and repository structure | Implemented |
-| 1 | Core technical package, isolated Search database, shadow Search deployable | Independent boot, migrations, auth, replay, query parity | Initial implementation |
-| 2 | Search cutover | Complete historical backfill, dedicated live queue, no missing events, tenant auth parity, advanced search/comparison parity or explicit routing, rollback switch | Planned |
+| 1 | Core technical package, isolated Search database, shadow Search deployable | Independent boot, migrations, auth, replay, query parity | Boot, replay and duplicate replay validated locally |
+| 2 | Search cutover | Complete historical backfill, dedicated live queue, no missing events, tenant auth parity, advanced search/comparison parity or explicit routing, rollback switch | In progress: live consumer implemented, validation pending |
 | 3 | Catalog and Feed Import | Catalog owns writes, import uses contract, price history and outbox parity | Planned |
 | 4 | Tracking | Signed links, redirect safety, click durability, campaign eligibility contract, load and failover tests | Planned |
 | 5 | Fraud and Workflow | Event-driven dispatch, persisted decisions, idempotent Temporal activities, replay and failure tests | Planned |
@@ -26,3 +26,5 @@ Search shadow owns its own database and never writes legacy data. Existing Catal
 6. For writes, quiesce or fence old writer; reconcile and transfer authority once; no uncoordinated dual writes.
 7. Monitor lag, error rate and invariants; rollback reads freely, writes require explicit reconciliation.
 8. Remove legacy path only after acceptance evidence.
+
+Phase 2 live queue instructions: [search-live.md](search-live.md). Phase 1 user evidence: 10 events applied, 10 duplicate replays ignored, 4 smartphone results sorted by price. Full parity remains pending.

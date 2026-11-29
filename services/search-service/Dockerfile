@@ -1,6 +1,6 @@
 FROM composer:2 AS composer
 FROM php:8.4-cli-alpine
-RUN apk add --no-cache libpq oniguruma curl && apk add --no-cache --virtual .build-deps $PHPIZE_DEPS postgresql-dev oniguruma-dev && docker-php-ext-install -j2 pdo_pgsql mbstring && apk del .build-deps
+RUN apk add --no-cache libpq oniguruma curl rabbitmq-c && apk add --no-cache --virtual .build-deps $PHPIZE_DEPS postgresql-dev oniguruma-dev rabbitmq-c-dev linux-headers && docker-php-ext-install -j2 pdo_pgsql mbstring sockets && pecl install amqp && docker-php-ext-enable amqp && apk del .build-deps
 COPY --from=composer /usr/bin/composer /usr/bin/composer
 WORKDIR /workspace/services/search-service
 COPY packages/affiliate-core-bundle /workspace/packages/affiliate-core-bundle

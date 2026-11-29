@@ -12,6 +12,7 @@ Advertisers fund campaigns and provide offers. Publishers discover offers and di
 - [Target architecture and ownership](docs/microservices/architecture.md)
 - [Phased migration and acceptance gates](docs/microservices/migration-plan.md)
 - [First isolated Search shadow service](docs/microservices/search-shadow.md)
+- [Search live RabbitMQ integration](docs/microservices/search-live.md)
 
 ## Architecture
 ```mermaid

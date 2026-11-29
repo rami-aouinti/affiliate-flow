@@ -8,3 +8,8 @@ services:
   App\Presentation\Http\ShadowSearchController:
     arguments:
       $secret: '%env(SEARCH_SHADOW_SECRET)%'
+  App\Infrastructure\Messaging\SearchConsumer:
+    arguments:
+      $host: '%env(RABBITMQ_HOST)%'
+      $user: '%env(RABBITMQ_USER)%'
+      $password: '%env(RABBITMQ_PASSWORD)%'
