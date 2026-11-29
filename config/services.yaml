@@ -45,10 +45,13 @@ services:
     arguments:
       $issuer: '%env(OIDC_ISSUER)%'
       $audience: '%env(OIDC_CLIENT_ID)%'
-      $jwksUrl: '%env(OIDC_JWKS_URL)%'
   App\Infrastructure\Console\BindOidcCommand:
     arguments:
       $issuer: '%env(OIDC_ISSUER)%'
   App\Infrastructure\Observability\TelemetryExporter:
     arguments:
       $endpoint: '%env(OTEL_EXPORTER_OTLP_ENDPOINT)%'
+  App\Infrastructure\Security\JwksProvider:
+    arguments:
+      $url: '%env(OIDC_JWKS_URL)%'
+      $redisUrl: '%env(REDIS_URL)%'

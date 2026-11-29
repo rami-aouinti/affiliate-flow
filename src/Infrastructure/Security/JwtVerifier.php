@@ -12,7 +12,7 @@ final class JwtVerifier
     public function __construct(
         private readonly string $issuer,
         private readonly string $audience,
-        private readonly string $jwksUrl,
+        private readonly JwksProvider $jwks,
     ) {
     }
 
@@ -23,19 +23,21 @@ final class JwtVerifier
             return null;
         }
 
-        $context = stream_context_create(['http' => ['timeout' => 3, 'follow_location' => 0]]);
-        $body = @file_get_contents($this->jwksUrl, false, $context, 0, 262144);
-        if (false === $body) {
-            return null;
-        }
-
         try {
-            $jwks = json_decode($body, true, 64, JSON_THROW_ON_ERROR);
-            if (!is_array($jwks)) {
+            $parts = explode('.', $token);
+            if (3 !== count($parts)) {
                 return null;
             }
 
-            return $this->verifyWithKeys($token, $jwks);
+            $header = json_decode(JWT::urlsafeB64Decode($parts[0]), true, 16, JSON_THROW_ON_ERROR);
+            $kid = is_array($header) ? ($header['kid'] ?? null) : null;
+            if (!is_string($kid) || '' === $kid || strlen($kid) > 128 || 'RS256' !== ($header['alg'] ?? null)) {
+                return null;
+            }
+
+            $keys = $this->jwks->keys($kid);
+
+            return null === $keys ? null : $this->verifyWithKeys($token, $keys);
         } catch (\Exception) {
             return null;
         }

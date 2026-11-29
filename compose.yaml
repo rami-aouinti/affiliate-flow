@@ -1,4 +1,12 @@
 services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "noeviction", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
   postgres:
     image: postgres:16-alpine
     environment:
@@ -37,6 +45,7 @@ services:
       OIDC_CLIENT_ID: affiliate-api
       OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-local-demo-client-change-me}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      REDIS_URL: tcp://redis:6379?timeout=0.25&read_write_timeout=0.25
       DB_HOST: postgres
       DB_PORT: "5432"
       DB_NAME: ${POSTGRES_DB:-affiliate}
