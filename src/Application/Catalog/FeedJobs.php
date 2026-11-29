@@ -6,6 +6,7 @@ namespace App\Application\Catalog;
 
 use App\Application\Partners\PartnerService;
 use App\Infrastructure\Import\FeedReader;
+use App\Infrastructure\Import\FeedObjectStorage;
 use Doctrine\DBAL\Connection;
 
 final class FeedJobs
@@ -14,6 +15,7 @@ final class FeedJobs
         private readonly Connection $db,
         private readonly CatalogService $catalog,
         private readonly FeedReader $reader,
+        private readonly FeedObjectStorage $storage,
     ) {
     }
 
@@ -35,7 +37,13 @@ final class FeedJobs
             }
 
             $id = PartnerService::id();
-            $db->insert('feed_jobs', ['id' => $id, 'merchant_id' => $merchant, 'filename' => $filename, 'format' => $format, 'payload' => $content]);
+            $key = null;
+            if ($this->storage->enabled()) {
+                $key = 'feeds/'.$merchant.'/'.$id.'.'.$format;
+                $this->storage->write($key, $content);
+            }
+
+            $db->insert('feed_jobs', ['id' => $id, 'merchant_id' => $merchant, 'filename' => $filename, 'format' => $format, 'payload' => null === $key ? $content : '', 'object_key' => $key, 'content_sha256' => hash('sha256', $content)]);
 
             return $id;
         });
@@ -47,10 +55,12 @@ final class FeedJobs
         return $this->db->fetchAllAssociative('SELECT id, filename, format, status, accepted, rejected, errors, created_at, finished_at FROM feed_jobs WHERE merchant_id = ? ORDER BY created_at DESC, id LIMIT 100', [$merchant]);
     }
 
-    public function processOne(): bool
+    public function processOne(?string $id = null): bool
     {
-        return $this->db->transactional(function (Connection $db): bool {
-            $job = $db->fetchAssociative("SELECT * FROM feed_jobs WHERE status = 'queued' ORDER BY created_at, id LIMIT 1 FOR UPDATE SKIP LOCKED");
+        return $this->db->transactional(function (Connection $db) use ($id): bool {
+            $job = null === $id
+                ? $db->fetchAssociative("SELECT * FROM feed_jobs WHERE status = 'queued' ORDER BY created_at, id LIMIT 1 FOR UPDATE SKIP LOCKED")
+                : $db->fetchAssociative("SELECT * FROM feed_jobs WHERE status = 'queued' AND id = ? FOR UPDATE", [$id]);
             if (false === $job) {
                 return false;
             }
@@ -66,7 +76,12 @@ final class FeedJobs
             $errors = [];
             $status = 'completed';
             try {
-                if (!rename($base, $path) || false === file_put_contents($path, (string) $job['payload'])) {
+                $content = is_string($job['object_key']) ? $this->storage->read($job['object_key']) : (string) $job['payload'];
+                if (is_string($job['content_sha256']) && !hash_equals($job['content_sha256'], hash('sha256', $content))) {
+                    throw new \RuntimeException('Feed checksum mismatch.');
+                }
+
+                if (!rename($base, $path) || false === file_put_contents($path, $content)) {
                     throw new \RuntimeException('Temporary storage unavailable.');
                 }
 

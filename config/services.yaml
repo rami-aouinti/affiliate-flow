@@ -5,7 +5,7 @@ services:
     autoconfigure: true
   App\:
     resource: '../src/'
-    exclude: '../src/Kernel.php'
+    exclude: ['../src/Kernel.php', '../src/Infrastructure/Messaging/ProcessFeed.php']
   App\Infrastructure\Health\DependencyProbeInterface: '@App\Infrastructure\Health\DependencyProbe'
   App\Infrastructure\Health\DependencyProbe:
     arguments:
@@ -58,3 +58,9 @@ services:
   App\Infrastructure\Search\ElasticSearch:
     arguments:
       $url: '%env(ELASTICSEARCH_URL)%'
+  App\Infrastructure\Import\FeedObjectStorage:
+    arguments:
+      $endpoint: '%env(FEED_S3_ENDPOINT)%'
+      $accessKey: '%env(FEED_S3_ACCESS_KEY)%'
+      $secretKey: '%env(FEED_S3_SECRET_KEY)%'
+      $bucket: '%env(FEED_S3_BUCKET)%'

@@ -46,6 +46,11 @@ services:
       OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-local-demo-client-change-me}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       REDIS_URL: tcp://redis:6379?timeout=0.25&read_write_timeout=0.25
+      FEED_MESSENGER: ${FEED_MESSENGER:-0}
+      FEED_S3_ENDPOINT: ${FEED_S3_ENDPOINT:-}
+      FEED_S3_ACCESS_KEY: ${FEED_S3_ACCESS_KEY:-affiliate-local}
+      FEED_S3_SECRET_KEY: ${FEED_S3_SECRET_KEY:-affiliate-local-storage-secret}
+      FEED_S3_BUCKET: ${FEED_S3_BUCKET:-affiliate-feeds}
       AUTO_FRAUD: ${AUTO_FRAUD:-0}
       ELASTICSEARCH_URL: ${ELASTICSEARCH_URL:-}
       DB_HOST: postgres
@@ -216,7 +221,32 @@ services:
     depends_on:
       - swagger-ui
       - api
+  feed-consumer:
+    profiles: [feed-messenger]
+    build: .
+    environment: *backend-env
+    command: ["php", "bin/console", "messenger:consume", "feed_import", "--time-limit=3600", "--memory-limit=128M"]
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+  rustfs:
+    profiles: [storage]
+    image: ${RUSTFS_IMAGE:-rustfs/rustfs:1.0.0-beta.9}
+    command: ["/data"]
+    environment:
+      RUSTFS_ACCESS_KEY: ${FEED_S3_ACCESS_KEY:-affiliate-local}
+      RUSTFS_SECRET_KEY: ${FEED_S3_SECRET_KEY:-affiliate-local-storage-secret}
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
+      RUSTFS_CONSOLE_ENABLE: "true"
+    volumes:
+      - feedstorage:/data
+    ports:
+      - "127.0.0.1:9010:9000"
+      - "127.0.0.1:9011:9001"
 volumes:
+  feedstorage:
   elasticdata:
   prometheusdata:
   grafanadata:
