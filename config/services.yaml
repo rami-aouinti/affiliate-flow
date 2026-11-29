@@ -49,3 +49,6 @@ services:
   App\Infrastructure\Console\BindOidcCommand:
     arguments:
       $issuer: '%env(OIDC_ISSUER)%'
+  App\Infrastructure\Observability\TelemetryExporter:
+    arguments:
+      $endpoint: '%env(OTEL_EXPORTER_OTLP_ENDPOINT)%'

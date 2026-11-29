@@ -36,6 +36,7 @@ services:
       OIDC_JWKS_URL: http://keycloak:8080/realms/affiliate-flow/protocol/openid-connect/certs
       OIDC_CLIENT_ID: affiliate-api
       OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-local-demo-client-change-me}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       DB_HOST: postgres
       DB_PORT: "5432"
       DB_NAME: ${POSTGRES_DB:-affiliate}
@@ -142,6 +143,27 @@ services:
     image: prometheuscommunity/postgres-exporter:v0.17.1
     environment:
       DATA_SOURCE_NAME: "postgresql://${POSTGRES_USER:-affiliate}:${POSTGRES_PASSWORD:-affiliate_local}@postgres:5432/${POSTGRES_DB:-affiliate}?sslmode=disable"
+  tempo:
+    profiles: [tracing]
+    image: grafana/tempo:2.7.2
+    command: ["-config.file=/etc/tempo.yaml"]
+    volumes:
+      - ./infra/tempo/tempo.yaml:/etc/tempo.yaml:ro
+  loki:
+    profiles: [tracing]
+    image: grafana/loki:3.4.2
+    command: ["-config.file=/etc/loki/config.yaml"]
+    volumes:
+      - ./infra/loki/loki.yaml:/etc/loki/config.yaml:ro
+  otel-collector:
+    profiles: [tracing]
+    image: otel/opentelemetry-collector-contrib:0.120.0
+    command: ["--config=/etc/otel/config.yaml"]
+    volumes:
+      - ./infra/otel/collector.yaml:/etc/otel/config.yaml:ro
+    depends_on:
+      - tempo
+      - loki
 volumes:
   prometheusdata:
   grafanadata:
