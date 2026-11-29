@@ -1,7 +1,9 @@
 <script setup lang="ts">
-type Job = {id:string;filename:string;format:string;status:string;accepted:number;rejected:number;errors:unknown;created_at:string;finished_at:string|null}
+import { storeToRefs } from 'pinia'
+import { useFeedStore, type FeedJob as Job } from '../stores/feed'
 const props=defineProps<{apiKey:string;enabled:boolean}>()
-const jobs=ref<Job[]>([])
+const store=useFeedStore()
+const {jobs}=storeToRefs(store)
 const file=ref<File|null>(null)
 const picker=ref<HTMLInputElement|null>(null)
 const dragging=ref(false)
@@ -14,19 +16,20 @@ const queued=computed(()=>jobs.value.filter(j=>j.status==='queued').length)
 const accepted=computed(()=>jobs.value.reduce((sum,j)=>sum+Number(j.accepted),0))
 const rejected=computed(()=>jobs.value.reduce((sum,j)=>sum+Number(j.rejected),0))
 function choose(f:File|undefined){error.value='';notice.value='';if(!f)return;if(f.size>1048576||! /\.(csv|xml|json)$/i.test(f.name)){error.value='Choose a CSV, XML or JSON file up to 1 MiB.';return}file.value=f}
-async function refresh(){if(!props.enabled||busy.value)return;try{jobs.value=(await $fetch<{items:Job[]}>('/api/backend/feeds',{headers:headers.value})).items}catch{error.value='Unable to load imports. Verify merchant access.'}}
+async function refresh(){if(!props.enabled||busy.value)return;await store.refresh(props.apiKey)}
 async function upload(){if(!file.value||busy.value||!props.enabled)return;busy.value=true;error.value='';notice.value='';try{await $fetch('/api/backend/feeds',{method:'POST',headers:headers.value,body:{filename:file.value.name,content:await file.value.text()}});file.value=null;notice.value='Feed queued. The background worker will process it.'}catch{error.value='Upload failed. Verify the file and merchant credentials.'}finally{busy.value=false;await refresh()}}
 function errors(job:Job){try{return typeof job.errors==='string'?JSON.parse(job.errors):job.errors}catch{return []}}
 let timer:ReturnType<typeof setInterval>|undefined
 onMounted(()=>{void refresh();timer=setInterval(()=>void refresh(),5000)})
-onUnmounted(()=>{if(timer)clearInterval(timer)})
-watch(()=>[props.enabled,props.apiKey],()=>{jobs.value=[];selected.value=null;void refresh()})
+onUnmounted(()=>{if(timer)clearInterval(timer);store.reset()})
+watch(()=>[props.enabled,props.apiKey],()=>{store.reset();selected.value=null;void refresh()})
 </script>
 <template>
   <div class="feed-studio">
     <section class="hero"><div><div class="hero-kicker">CATALOG OPERATIONS</div><h2>Bring your catalog<br>to the marketplace.</h2><p>Upload product feeds, monitor import results and keep your offers synchronized.</p><div class="hero-tags"><span>CSV / XML / JSON</span><span>Async processing</span><span>Tenant isolated</span></div></div></section>
     <div class="metric-grid"><section v-for="m in [{label:'Recent imports',value:jobs.length},{label:'Queued jobs',value:queued},{label:'Accepted records',value:accepted},{label:'Rejected records',value:rejected}]" :key="m.label" class="panel metric"><div class="metric-icon">⇧</div><p>{{m.label}}</p><strong>{{m.value}}</strong><small>Latest 100 jobs</small></section></div>
-    <v-alert v-if="error" type="error" variant="tonal" class="mt-4">{{error}}</v-alert><v-alert v-if="notice" type="success" variant="tonal" class="mt-4">{{notice}}</v-alert>
+    <v-alert v-if="error||store.error" type="error" variant="tonal" class="mt-4">{{error||store.error}}</v-alert><v-alert v-if="notice" type="success" variant="tonal" class="mt-4">{{notice}}</v-alert>
+    <FeedAnalytics :jobs="jobs"/>
     <section class="panel mt-6"><div class="panel-heading"><div><h2>New product feed</h2><p>UTF-8 · 1 MiB maximum · up to 1,000 records</p></div><span class="pill">Secure upload</span></div>
       <div :class="['feed-drop',{dragging}]" @dragover.prevent="dragging=true" @dragleave.prevent="dragging=false" @drop.prevent="dragging=false;choose($event.dataTransfer?.files[0])"><div class="feed-icon">⇧</div><h3>{{file?.name||'Drag & drop your product feed'}}</h3><p>{{file?Math.ceil(file.size/1024)+' KB':'Choose CSV, XML or JSON from your computer'}}</p><input ref="picker" type="file" accept=".csv,.xml,.json" hidden @change="choose(($event.target as HTMLInputElement).files?.[0]);($event.target as HTMLInputElement).value=''"/><v-btn variant="outlined" @click="picker?.click()">Browse files</v-btn></div>
       <div class="feed-actions"><span class="muted small">Imports update offers by merchant and external ID. Existing offers are not deleted.</span><v-btn color="primary" :loading="busy" :disabled="!file||!enabled" @click="upload">Queue import ↗</v-btn></div>

@@ -52,7 +52,7 @@ final class FeedJobs
     /** @return list<array<string, mixed>> */
     public function history(string $merchant): array
     {
-        return $this->db->fetchAllAssociative('SELECT id, filename, format, status, accepted, rejected, errors, created_at, finished_at FROM feed_jobs WHERE merchant_id = ? ORDER BY created_at DESC, id LIMIT 100', [$merchant]);
+        return $this->db->fetchAllAssociative('SELECT id, filename, format, status, accepted, rejected, errors, created_at, finished_at, object_key FROM feed_jobs WHERE merchant_id = ? ORDER BY created_at DESC, id LIMIT 100', [$merchant]);
     }
 
     public function processOne(?string $id = null): bool
