@@ -8,6 +8,8 @@ use App\Application\Catalog\CatalogService;
 use App\Application\Partners\PartnerService;
 use App\Application\Revenue\SettlementService;
 use App\Application\Tracking\TrackingService;
+use App\Application\Webhook\Webhooks;
+use App\Infrastructure\Messaging\WebhookTransport;
 use App\Infrastructure\Persistence\CampaignEventStore;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
@@ -48,7 +50,9 @@ final class SettlementServiceTest extends KernelTestCase
             $second = $tracking->record($token)['clickId'];
             $third = $tracking->record($token)['clickId'];
             $store = new CampaignEventStore($db);
-            $service = new SettlementService($db, $store);
+            $webhooks = new Webhooks($db, new WebhookTransport('hooks.example.com'));
+            $endpoint = $webhooks->create($merchant, 'https://hooks.example.com/settlement');
+            $service = new SettlementService($db, $store, $webhooks);
             self::assertSame('rejected', $service->decide($third, false, 'demo-invalid'));
             self::assertSame(30, $store->load($campaign)->balance());
             self::assertSame('settled', $service->decide($first, true, 'demo-reviewed'));
@@ -65,6 +69,17 @@ final class SettlementServiceTest extends KernelTestCase
             self::assertSame(10, (int) $row['platform_minor']);
             self::assertSame(1, (int) $db->fetchOne('SELECT count(*) FROM settlements WHERE campaign_id = ?', [$campaign]));
             self::assertSame(2, (int) $db->fetchOne('SELECT count(*) FROM revenue_outbox WHERE click_id = ?', [$first]));
+            self::assertSame(1, (int) $db->fetchOne('SELECT count(*) FROM webhook_deliveries WHERE endpoint_id = ?', [$endpoint['id']]));
+            $delivery = $db->fetchAssociative('SELECT status, body, attempts FROM webhook_deliveries WHERE endpoint_id = ?', [$endpoint['id']]);
+            self::assertIsArray($delivery);
+            self::assertSame('pending', $delivery['status']);
+            self::assertSame(0, (int) $delivery['attempts']);
+            $payload = json_decode((string) $delivery['body'], true, 512, JSON_THROW_ON_ERROR);
+            self::assertIsArray($payload);
+            self::assertSame('ClickSettled', $payload['type']);
+            self::assertSame($first, $payload['clickId']);
+            self::assertSame(30, $payload['chargeMinor']);
+            self::assertArrayNotHasKey('publisherMinor', $payload);
             $this->expectException(\LogicException::class);
             $service->decide($first, false, 'conflicting');
         } finally {
