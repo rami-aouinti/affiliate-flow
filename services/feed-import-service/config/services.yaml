@@ -34,3 +34,10 @@ services:
   App\Infrastructure\Console\DispatchFeedCommand:
     arguments:
       $productionEnabled: '%env(FEED_PRODUCTION_ENABLED)%'
+  App\Infrastructure\Import\RemoteFeedFetcher:
+    arguments:
+      $allowedHosts: '%env(FEED_REMOTE_ALLOWED_HOSTS)%'
+  App\Infrastructure\Console\RunSourcesCommand:
+    arguments:
+      $enabled: '%env(FEED_SCHEDULER_ENABLED)%'
+      $productionEnabled: '%env(FEED_PRODUCTION_ENABLED)%'

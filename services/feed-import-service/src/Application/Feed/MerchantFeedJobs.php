@@ -56,13 +56,16 @@ final class MerchantFeedJobs
     /** @return list<array<string,mixed>> */
     public function list(string $merchant): array
     {
-        return $this->db->fetchAllAssociative('SELECT '.self::FIELDS.' FROM feed_jobs WHERE merchant_id=? ORDER BY created_at DESC,id LIMIT 100',[$merchant]);
+        return $this->db->fetchAllAssociative("SELECT * FROM (SELECT ".self::FIELDS.",'native' AS origin FROM feed_jobs WHERE merchant_id=? UNION ALL SELECT id,filename,format,CASE WHEN status='completed' THEN 'imported' ELSE status END,NULL::integer,accepted+rejected,accepted,rejected,created_at,finished_at,'legacy' FROM legacy_feed_history WHERE merchant_id=? AND NOT EXISTS (SELECT 1 FROM feed_jobs n WHERE n.id=legacy_feed_history.id)) jobs ORDER BY created_at DESC,id LIMIT 100",[$merchant,$merchant]);
     }
 
     /** @return array<string,mixed> */
     public function detail(string $merchant,string $id): array
     {
         $row = $this->db->fetchAssociative('SELECT '.self::FIELDS.' FROM feed_jobs WHERE merchant_id=? AND id=?',[$merchant,$id]);
+        if ($row===false) {
+            $row=$this->db->fetchAssociative("SELECT id,filename,format,CASE WHEN status='completed' THEN 'imported' ELSE status END AS status,NULL::integer AS size_bytes,accepted+rejected AS row_count,accepted,rejected,created_at,finished_at,'legacy' AS origin FROM legacy_feed_history WHERE merchant_id=? AND id=?",[$merchant,$id]);
+        }
         if ($row===false) {
             throw new NotFoundHttpException();
         }

@@ -120,6 +120,8 @@ services:
       FEED_CATALOG_AUTH_MODE: ${FEED_CATALOG_AUTH_MODE:-shared}
       FEED_OAUTH_CLIENT_SECRET: ${FEED_OAUTH_CLIENT_SECRET:-}
       FEED_TOKEN_URL: http://keycloak:8080/realms/affiliate-flow/protocol/openid-connect/token
+      FEED_SCHEDULER_ENABLED: ${FEED_SCHEDULER_ENABLED:-0}
+      FEED_REMOTE_ALLOWED_HOSTS: ${FEED_REMOTE_ALLOWED_HOSTS:-}
       FEED_PRODUCTION_ENABLED: ${FEED_PRODUCTION_ENABLED:-0}
       FEED_AUTH_URL: http://api:8080/internal/authorization/catalog
       CATALOG_AUTH_SECRET: ${CATALOG_AUTH_SECRET:-}
@@ -187,3 +189,29 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+  feed-scheduler:
+    profiles: [feed-schedule]
+    build: *feed-shadow-build
+    environment: *feed-shadow-env
+    command: ["/bin/sh","-c","while true; do php bin/console app:feed:schedule; sleep 15; done"]
+    restart: unless-stopped
+  catalog-swagger:
+    profiles: [catalog-feed-docs]
+    image: swaggerapi/swagger-ui:v5.18.2
+    environment:
+      SWAGGER_JSON: /spec/openapi.yaml
+      PERSIST_AUTHORIZATION: "false"
+      VALIDATOR_URL: ""
+    volumes:
+      - ./services/catalog-service/docs/openapi-import.yaml:/spec/openapi.yaml:ro
+    ports: ["127.0.0.1:8105:8080"]
+  feed-swagger:
+    profiles: [catalog-feed-docs]
+    image: swaggerapi/swagger-ui:v5.18.2
+    environment:
+      SWAGGER_JSON: /spec/openapi.yaml
+      PERSIST_AUTHORIZATION: "false"
+      VALIDATOR_URL: ""
+    volumes:
+      - ./services/feed-import-service/docs/openapi.yaml:/spec/openapi.yaml:ro
+    ports: ["127.0.0.1:8106:8080"]
