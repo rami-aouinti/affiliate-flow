@@ -1153,6 +1153,15 @@ const evidence = [
     "result": "Dry-run Kubernetes de quatre ressources validé ; métriques HTTP et Grafana confirmés localement.",
     "next": "Exécution CI finale, cluster réel, OTLP de bout en bout à confirmer.",
     "source": "docs/microservices/search-operations.md"
+  },
+  {
+    "area": "Feed / Catalog",
+    "node": "feed-dispatcher",
+    "title": "Préparation du flux marchand réel",
+    "mechanism": "Endpoints Feed tenant-scoped et dispatcher optionnel toutes les cinq secondes ; production-batch interne avec identité OAuth machine. Double gate Feed/Catalog fermée.",
+    "result": "Phase 3.8.5 implémentée ; phase 3.8.4 : migration 004, routes, tests négatifs et parité validés localement.",
+    "next": "Tester le chemin actif sur bases jetables, migrer les jobs en attente, réconcilier puis définir le rollback. Aucune activation réelle.",
+    "source": "docs/microservices/production-feed-routing.md"
   }
 ]
 
@@ -1905,7 +1914,7 @@ const shownEdges = computed(() => edges.filter(e => (!focus.value || e.from === 
 const selected = ref<Node | null>(null)
 const open = ref(false)
 const query = ref('')
-const visible = computed(() => nodes.filter(n => [n.name,n.role,n.stack,n.status].join(' ').toLowerCase().includes(query.value.trim().toLowerCase())))
+const visible = computed(() => nodes.filter(n => [n.name,n.role,n.stack,n.status,n.story].join(' ').toLowerCase().includes(query.value.trim().toLowerCase())))
 function inspect(node: Node) { edgeOpen.value = false; selected.value = node; open.value = true }
 function related(node: Node) { const ids = new Set([...node.links,...nodeEdges(node.id).map(e=>e.from===node.id?e.to:e.from)]); return nodes.filter(n => ids.has(n.id)) }
 const scenarios = [
@@ -1955,7 +1964,7 @@ function scenarioNodes(ids: string[]) { return ids.map(id => nodes.find(n => n.i
     <section class="panel">
       <div class="eyebrow">JOURNAL TECHNIQUE · 29 NOVEMBRE 2026</div>
       <h2>Évolution du projet, problèmes résolus et preuves</h2>
-      <p class="muted mb-4">État documentaire de master jusqu’au commit e7d9b2d3. Les résultats locaux sont rapportés par le journal de migration ; ils ne sont pas des tests exécutés par cette page.</p>
+      <p class="muted mb-4">État documentaire de master incluant la phase 3.8.5. Les résultats locaux sont rapportés par le journal de migration ; ils ne sont pas des tests exécutés par cette page.</p>
       <v-expansion-panels variant="accordion">
         <v-expansion-panel v-for="item in evidence" :key="item.title" :title="item.area+' — '+item.title">
           <v-expansion-panel-text>
