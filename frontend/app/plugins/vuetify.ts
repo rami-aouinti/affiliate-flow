@@ -5,6 +5,7 @@ import * as directives from 'vuetify/directives'
 export default defineNuxtPlugin(app => {
   app.vueApp.use(createVuetify({
     components, directives,
-    theme: { defaultTheme: 'light', themes: { light: { colors: { primary: '#184e77', secondary: '#168aad', background: '#f4f7fb' } } } }
+    defaults: { VTextField: { variant: 'outlined', density: 'comfortable' }, VSelect: { variant: 'outlined', density: 'comfortable' }, VBtn: { elevation: 0 } },
+    theme: { defaultTheme: 'light', themes: { light: { colors: { primary: '#087e70', secondary: '#18364e', background: '#f4f6fa', surface: '#ffffff' } } } }
   }))
 })
