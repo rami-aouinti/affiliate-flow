@@ -10,3 +10,15 @@ services:
       $host: '%env(RABBITMQ_HOST)%'
       $user: '%env(RABBITMQ_USER)%'
       $password: '%env(RABBITMQ_PASSWORD)%'
+  App\Infrastructure\Security\CatalogAuthorization:
+    arguments:
+      $url: '%env(CATALOG_AUTH_URL)%'
+      $secret: '%env(CATALOG_AUTH_SECRET)%'
+  App\Infrastructure\Security\JwtVerifier:
+    arguments:
+      $issuer: '%env(OIDC_ISSUER)%'
+      $audience: '%env(OIDC_CLIENT_ID)%'
+  App\Infrastructure\Security\JwksProvider:
+    arguments:
+      $url: '%env(OIDC_JWKS_URL)%'
+      $redisUrl: '%env(REDIS_URL)%'

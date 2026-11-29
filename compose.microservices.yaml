@@ -78,6 +78,12 @@ services:
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_USER: ${RABBITMQ_DEFAULT_USER:-affiliate}
       RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASS:-affiliate_local}
+      CATALOG_AUTH_SECRET: ${CATALOG_AUTH_SECRET:-}
+      CATALOG_AUTH_URL: http://api:8080/internal/authorization/catalog
+      OIDC_ISSUER: http://localhost:8081/realms/affiliate-flow
+      OIDC_JWKS_URL: http://keycloak:8080/realms/affiliate-flow/protocol/openid-connect/certs
+      OIDC_CLIENT_ID: affiliate-api
+      REDIS_URL: tcp://redis:6379?timeout=0.25&read_write_timeout=0.25
       DB_NAME: affiliate_catalog
       DB_USER: affiliate_catalog
       DB_PASSWORD: ${CATALOG_DB_PASSWORD:-}

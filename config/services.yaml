@@ -86,3 +86,6 @@ services:
   App\Presentation\Http\SearchAuthorizationController:
     arguments:
       $secret: '%env(SEARCH_AUTH_SECRET)%'
+  App\Presentation\Http\CatalogAuthorizationController:
+    arguments:
+      $secret: '%env(CATALOG_AUTH_SECRET)%'

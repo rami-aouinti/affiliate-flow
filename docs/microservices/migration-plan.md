@@ -48,3 +48,5 @@ Phase 3.1 Catalog isolated shadow write model implemented; see [catalog-shadow.m
 Phase 3.1 local evidence: three offers, history rows and OfferCreated events after repeated import; health up. Phase 3.2 snapshot backfill and parity scripts added; see [catalog-backfill.md](catalog-backfill.md). No authority change.
 
 Phase 3.2/3.3 local evidence: snapshot 10 merchants, 14 offers/history/outbox, target 11/17/17/17 including synthetic merchant; repeat backfill and all four parity checks passed. Phase 3.4 isolated manual shadow relay implemented, see [catalog-events.md](catalog-events.md); validation pending.
+
+Phase 3.4 local evidence: three synthetic events published to isolated queue, repeat zero, parity OK. Phase 3.5 identity endpoint and delegated merchant authentication implemented; see [catalog-security.md](catalog-security.md). Runtime tests pending.
