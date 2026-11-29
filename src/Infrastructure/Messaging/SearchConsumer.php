@@ -10,6 +10,7 @@ final class SearchConsumer
 {
     public function __construct(
         private readonly SearchProjection $projection,
+        private readonly FailureRouter $failureRouter,
         private readonly string $host,
         private readonly string $user,
         private readonly string $password,
@@ -57,11 +58,18 @@ final class SearchConsumer
                     }
 
                     $applied = $this->projection->apply($event);
-                } catch (\Throwable) {
-                    // Preserve the message and stop this batch to avoid a hot retry loop.
-                    $queue->nack($tag, AMQP_REQUEUE);
+                } catch (\Throwable $exception) {
+                    try {
+                        $this->failureRouter->route($channel, $message, 'catalog.search', $exception instanceof \InvalidArgumentException || $exception instanceof \JsonException);
+                        $queue->ack($tag);
+                    } catch (\Throwable) {
+                        $queue->nack($tag, AMQP_REQUEUE);
+                        ++$result['failed'];
+                        break;
+                    }
+
                     ++$result['failed'];
-                    break;
+                    continue;
                 }
 
                 $queue->ack($tag);

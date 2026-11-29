@@ -26,7 +26,7 @@ services:
       retries: 20
   api:
     build: .
-    environment:
+    environment: &backend-env
       APP_ENV: ${APP_ENV:-dev}
       APP_SECRET: ${APP_SECRET:-local-only-change-me}
       TRACKING_SECRET: ${TRACKING_SECRET:-local-development-tracking-secret-change-me}
@@ -52,6 +52,15 @@ services:
       interval: 10s
       timeout: 5s
       retries: 12
+  worker:
+    profiles: [workers]
+    build: .
+    environment: *backend-env
+    command: ["sh", "/app/scripts/worker.sh"]
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
   frontend:
     profiles: [frontend]
     build: ./frontend
