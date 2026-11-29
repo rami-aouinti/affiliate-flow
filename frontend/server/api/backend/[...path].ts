@@ -3,7 +3,7 @@ export default defineEventHandler(async event => {
   const method = getMethod(event)
   const uuid = '[0-9a-fA-F-]{36}'
   const allowed = method === 'GET'
-    ? /^(offers|search\/advanced|publishers\/me|reports\/daily|campaigns)$/.test(path) || new RegExp('^campaigns/' + uuid + '$').test(path) || /^products\/[0-9]{13}\/(compare|price-history)$/.test(path)
+    ? /^admin\/(overview|merchants|publishers|campaigns|fraud|finance|catalog|audit)$/.test(path) || /^(offers|search\/advanced|publishers\/me|reports\/daily|campaigns)$/.test(path) || new RegExp('^campaigns/' + uuid + '$').test(path) || /^products\/[0-9]{13}\/(compare|price-history)$/.test(path)
     : method === 'POST' && (/^(tracking-links|campaigns)$/.test(path) || new RegExp('^campaigns/' + uuid + '/(deposits|status)$').test(path))
   if (!allowed) throw createError({ statusCode: 404, statusMessage: 'Unsupported endpoint' })
   if (method === 'POST') requireOrigin(event)

@@ -6,9 +6,20 @@ const tab = ref('catalog')
 const drawer = ref(false)
 const credentials = ref(false)
 const session = ref<{authenticated:boolean;roles:string[]}>({authenticated:false,roles:[]})
-const publisherAccess = computed(()=>session.value.authenticated?session.value.roles.includes('publisher'):!!publisherAccess.value)
-const merchantAccess = computed(()=>session.value.authenticated?session.value.roles.includes('merchant'):!!merchantAccess.value)
-onMounted(async()=>{try{session.value=await $fetch('/api/auth/session');if(session.value.authenticated&&!publisherAccess.value&&merchantAccess.value)tab.value='merchant'}catch{}})
+const publisherAccess = computed(()=>session.value.authenticated?session.value.roles.includes('publisher'):!!publisherKey.value)
+const merchantAccess = computed(()=>session.value.authenticated?session.value.roles.includes('merchant'):!!merchantKey.value)
+const adminAccess = computed(()=>session.value.authenticated&&session.value.roles.includes('platform-admin'))
+onMounted(async()=>{try{session.value=await $fetch('/api/auth/session');if(adminAccess.value){tab.value='admin';await loadAdmin()}else if(session.value.authenticated&&!publisherAccess.value&&merchantAccess.value)tab.value='merchant'}catch{}})
+const adminOverview = ref<Record<string,string|number>>({})
+const adminRows = ref<Record<string,unknown>[]>([])
+const adminSection = ref('merchants')
+const adminSections = ['merchants','publishers','campaigns','catalog','fraud','finance','audit']
+const adminMetrics = computed(()=>[{label:'Merchants',value:adminOverview.value.merchants},{label:'Publishers',value:adminOverview.value.publishers},{label:'Catalog offers',value:adminOverview.value.offers},{label:'Active campaigns',value:adminOverview.value.active_campaigns},{label:'Recorded clicks',value:adminOverview.value.clicks},{label:'Settled clicks',value:adminOverview.value.settled},{label:'Rejected clicks',value:adminOverview.value.rejected},{label:'Gross platform revenue',value:adminOverview.value.platform_minor===undefined?'—':money(adminOverview.value.platform_minor)}])
+const adminColumns = computed(()=>Object.keys(adminRows.value[0]||{}))
+function loadAdmin(){return run(async()=>{adminOverview.value=await api<Record<string,string|number>>('admin/overview','');adminRows.value=(await api<{items:Record<string,unknown>[]}>('admin/'+adminSection.value,'')).items})}
+function selectAdmin(section:string){adminSection.value=section;adminRows.value=[];return loadAdmin()}
+function displayAdmin(key:string,value:unknown){if(value===null)return '—';if(key.endsWith('_minor')&&(typeof value==='number'||typeof value==='string'))return money(value);return typeof value==='object'?JSON.stringify(value):String(value)}
+
 function login(){window.location.assign('/api/auth/login')}
 async function logout(){const result=await $fetch<{url:string}>('/api/auth/logout',{method:'POST'});window.location.assign(result.url)}
 const advanced = ref(false)
@@ -21,7 +32,7 @@ const comparison = ref<Comparison | null>(null)
 const history = ref<History[]>([])
 const detailOpen = ref(false)
 const merchantFacets = ref<{ key: string; doc_count: number }[]>([])
-const nav = [{id:'catalog',icon:'◈',title:'Discover offers',sub:'Product intelligence'},{id:'publisher',icon:'↗',title:'Publisher analytics',sub:'Revenue & traffic'},{id:'merchant',icon:'▤',title:'Merchant studio',sub:'Campaign management'}]
+const nav = [{id:'catalog',icon:'◈',title:'Discover offers',sub:'Product intelligence'},{id:'publisher',icon:'↗',title:'Publisher analytics',sub:'Revenue & traffic'},{id:'merchant',icon:'▤',title:'Merchant studio',sub:'Campaign management'},{id:'admin',icon:'▦',title:'Platform administration',sub:'Operations & oversight'}]
 const page = computed(() => nav.find(n => n.id === tab.value) || nav[0]!)
 const metrics = computed(() => [{label:'Recorded clicks',value:total(publisherReport.value,'recorded')},{label:'Validated clicks',value:total(publisherReport.value,'validated')},{label:'Settled clicks',value:total(publisherReport.value,'settled')},{label:'Publisher revenue',value:money(total(publisherReport.value,'amount_minor'))}])
 const historyGroups = computed(() => {
@@ -30,7 +41,7 @@ const historyGroups = computed(() => {
   return [...groups.values()].map(group => group.slice().sort((a,b) => a.version-b.version))
 })
 const historyMax = computed(() => Math.max(1,...history.value.map(h => Number(h.price_minor))))
-function navigate(id: string) { tab.value = id; drawer.value = false; error.value = ''; success.value = '' }
+function navigate(id: string) { tab.value = id; drawer.value = false; error.value = ''; success.value = ''; if(id==='admin')void loadAdmin() }
 function compare(offer: Offer) { if (!offer.ean) return; return run(async () => {
   const ean = offer.ean!
   const [result, prices] = await Promise.all([api<Comparison>('products/'+ean+'/compare',publisherKey.value),api<{items:History[]}>('products/'+ean+'/price-history',publisherKey.value)])
@@ -111,14 +122,14 @@ watch(campaignId, () => { links.value = {}; campaign.value = null; depositKey.va
         <div class="brand"><div class="brand-mark">A<span>↗</span></div><div>affiliate<span class="brand-accent">flow</span><small>PARTNER PLATFORM</small></div></div>
         <div class="workspace-label"><span class="workspace-avatar">AF</span><div>Demo workspace<small>Local environment</small></div><span class="live-dot"></span></div>
         <div class="nav-caption">WORKSPACE</div>
-        <button v-for="item in nav.filter(n=>!session.authenticated||(n.id==='merchant'?merchantAccess:publisherAccess))" :key="item.id" :class="['nav-item',{selected:tab===item.id}]" @click="navigate(item.id)"><span class="nav-icon">{{ item.icon }}</span><span>{{ item.title }}<small>{{ item.sub }}</small></span></button>
+        <button v-for="item in nav.filter(n=>n.id==='admin'?adminAccess:(!session.authenticated||(n.id==='merchant'?merchantAccess:publisherAccess)))" :key="item.id" :class="['nav-item',{selected:tab===item.id}]" @click="navigate(item.id)"><span class="nav-icon">{{ item.icon }}</span><span>{{ item.title }}<small>{{ item.sub }}</small></span></button>
         <div class="side-bottom"><div class="nav-caption">CONNECTION</div><button class="nav-item" @click="credentials=true; drawer=false"><span class="nav-icon">⚿</span><span>API credentials<small>{{ publisherKey || merchantKey ? 'Configured in this session' : 'Connect your workspace' }}</small></span></button><div class="side-note"><span class="live-dot"></span> Synthetic data only<br><small>AffiliateFlow · Engineering demo</small></div></div>
       </aside>
       <div v-if="drawer" class="mobile-overlay" @click="drawer=false"></div>
       <main class="main-shell">
         <header class="topbar"><button class="menu-button" aria-label="Toggle navigation" @click="drawer=!drawer">☰</button><div class="breadcrumbs">Workspace <span>/</span> <strong>{{ page.title }}</strong></div><div class="top-actions"><span class="environment"><span class="live-dot"></span> Local demo</span><v-btn v-if="session.authenticated" variant="outlined" size="small" @click="logout">Sign out</v-btn><v-btn v-else color="primary" size="small" @click="login">Sign in with SSO</v-btn><v-btn v-if="!session.authenticated" variant="text" size="small" @click="credentials=true">API key</v-btn><span class="profile-avatar">AF</span></div></header>
         <div class="content">
-          <div class="page-heading"><div><div class="eyebrow">AFFILIATEFLOW / {{ tab.toUpperCase() }}</div><h1>{{ page.title }}</h1><p>{{ tab==='catalog' ? 'Discover products, compare merchant prices and create affiliate links.' : tab==='publisher' ? 'Understand click quality and track your publisher earnings.' : 'Manage advertising budgets, campaign lifecycle and CPC performance.' }}</p></div><v-btn v-if="tab!=='catalog'" color="primary" :disabled="busy || (tab==='publisher'?!publisherAccess:!merchantAccess)" @click="report(tab==='publisher'?'publisher':'merchant')">Refresh report ↗</v-btn></div>
+          <div class="page-heading"><div><div class="eyebrow">AFFILIATEFLOW / {{ tab.toUpperCase() }}</div><h1>{{ page.title }}</h1><p>{{ tab==='catalog' ? 'Discover products, compare merchant prices and create affiliate links.' : tab==='publisher' ? 'Understand click quality and track your publisher earnings.' : tab==='admin' ? 'Monitor platform operations and financial activity across all tenants.' : 'Manage advertising budgets, campaign lifecycle and CPC performance.' }}</p></div><v-btn v-if="tab!=='catalog' && tab!=='admin'" color="primary" :disabled="busy || (tab==='publisher'?!publisherAccess:!merchantAccess)" @click="report(tab==='publisher'?'publisher':'merchant')">Refresh report ↗</v-btn></div>
           <v-alert v-if="error" type="error" variant="tonal" closable class="mb-5" @click:close="error=''">{{ error }}</v-alert>
           <v-alert v-if="success" type="success" variant="tonal" class="mb-5">{{ success }}</v-alert>
           <v-progress-linear v-if="busy" indeterminate color="primary" class="mb-4"/>
@@ -133,6 +144,14 @@ watch(campaignId, () => { links.value = {}; campaign.value = null; depositKey.va
             <div v-if="offers.length" class="product-grid"><article v-for="offer in offers" :key="offer.offer_id" class="product-card"><div class="product-visual"><span class="product-code">{{ offer.ean ? 'EAN VERIFIED FORMAT' : 'CATALOG OFFER' }}</span><svg viewBox="0 0 100 80" aria-hidden="true"><path v-if="/phone/i.test(offer.title)" d="M37 5H63Q69 5 69 11V69Q69 75 63 75H37Q31 75 31 69V11Q31 5 37 5Z M43 12H57 M45 67H55"/><path v-else-if="/laptop/i.test(offer.title)" d="M20 13H80V57H20Z M20 57L10 68H90L80 57 M43 62H57"/><path v-else-if="/headphone/i.test(offer.title)" d="M20 46V36A30 30 0 0 1 80 36V46 M20 43H31V67H20Q15 67 15 62V48Q15 43 20 43Z M80 43H69V67H80Q85 67 85 62V48Q85 43 80 43Z"/><path v-else d="M20 25L50 10L80 25V60L50 75L20 60Z M20 25L50 40L80 25 M50 40V75"/></svg><span class="visual-caption">Product illustration</span></div><div class="product-body"><div class="muted small">Merchant · {{ offer.merchant_id.slice(0,8) }}</div><h3>{{ offer.title }}</h3><div class="price">{{ money(offer.price_minor) }}</div><div class="muted small">EAN {{ offer.ean || 'Not provided' }}</div><div class="product-actions"><v-btn variant="outlined" :disabled="!offer.ean || busy" @click="compare(offer)">Compare</v-btn><v-btn color="primary" :disabled="busy || !campaignId" @click="generate(offer)">Create link</v-btn></div><v-btn v-if="links[offer.offer_id]" block variant="tonal" class="mt-3" :href="links[offer.offer_id]" target="_blank" rel="noopener noreferrer">Visit merchant ↗</v-btn></div></article></div>
             <div v-else class="empty-state"><div class="empty-symbol">◈</div><h3>{{ searched ? 'No matching offers' : 'Your next discovery starts here' }}</h3><p>{{ searched ? 'Try another search or remove filters.' : 'Connect your API key and search the live catalog.' }}</p></div>
             <div v-if="searched" class="pagination"><v-btn variant="outlined" :disabled="busy || offset===0" @click="search(Math.max(0,offset-20))">Previous</v-btn><span>Page {{ Math.floor(offset/20)+1 }}</span><v-btn variant="outlined" :disabled="busy || offers.length<20" @click="search(offset+20)">Next</v-btn></div>
+          </template>
+          <template v-else-if="tab==='admin' && adminAccess">
+            <section class="hero"><div><div class="hero-kicker">PLATFORM OPERATIONS</div><h2>Control center.<br>Complete visibility.</h2><p>Monitor synthetic affiliate activity, financial settlement and operational queues across tenants.</p><div class="hero-tags"><span>Restricted access</span><span>Read-only oversight</span><span>Audit trail</span></div></div></section>
+            <div class="section-heading"><div><h2>Platform overview</h2><p>All-time totals · live PostgreSQL data</p></div><v-btn color="primary" :disabled="busy" @click="loadAdmin">Refresh dashboard ↗</v-btn></div>
+            <div class="metric-grid"><section v-for="m in adminMetrics" :key="m.label" class="panel metric"><div class="metric-icon">▦</div><p>{{ m.label }}</p><strong>{{ m.value ?? '—' }}</strong><small>Platform total</small></section></div>
+            <section class="panel mt-6"><div class="panel-heading"><div><h2>Financial reconciliation</h2><p>Settled synthetic CPC transactions</p></div></div><div class="comparison-kpis"><div v-for="key in ['charge_minor','publisher_minor','platform_minor']" :key="key"><small>{{ key==='charge_minor'?'Merchant spend':key==='publisher_minor'?'Publisher earnings':'Platform gross revenue' }}</small><strong>{{ adminOverview[key]===undefined?'—':money(adminOverview[key]!) }}</strong></div></div></section>
+            <section class="panel mt-6"><div class="panel-heading"><div><h2>Processing queues</h2><p>Pending database work, not service health probes</p></div></div><div class="metric-grid"><div v-for="key in ['catalog_pending','tracking_pending','revenue_pending','index_pending']" :key="key" class="metric"><p>{{ key.replace('_',' ') }}</p><strong>{{ adminOverview[key]??'—' }}</strong></div></div></section>
+            <section class="panel mt-6"><div class="panel-heading"><div><h2>Operations explorer</h2><p>Up to 100 records per section · read only</p></div></div><div class="status-actions mb-5"><v-btn v-for="section in adminSections" :key="section" :variant="adminSection===section?'flat':'outlined'" :color="adminSection===section?'primary':undefined" :disabled="busy" @click="selectAdmin(section)">{{ section }}</v-btn></div><v-table v-if="adminRows.length"><thead><tr><th v-for="key in adminColumns" :key="key">{{ key.replaceAll('_',' ') }}</th></tr></thead><tbody><tr v-for="(row,i) in adminRows" :key="i"><td v-for="key in adminColumns" :key="key">{{ displayAdmin(key,row[key]) }}</td></tr></tbody></v-table><p v-else class="empty-inline">No records loaded for this section.</p></section>
           </template>
           <template v-else-if="tab==='publisher'">
             <div class="metric-grid"><section v-for="m in metrics" :key="m.label" class="panel metric"><div class="metric-icon">↗</div><p>{{ m.label }}</p><strong>{{ m.value }}</strong><small>Reporting period · UTC</small></section></div>

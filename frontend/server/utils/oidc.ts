@@ -21,7 +21,7 @@ export function beginLogin(event: H3Event) {
   const c = config(event), id = random(), verifier = random(), state = random()
   pending.set(id,{verifier,state,expires:Date.now()+300000})
   setCookie(event,'af_login',id,{...cookie,maxAge:300,secure:c.appOrigin.startsWith('https:')})
-  const params = new URLSearchParams({client_id:'affiliate-web',response_type:'code',redirect_uri:c.appOrigin+'/api/auth/callback',scope:'openid profile offers:read tracking:write reports:read campaigns:read campaigns:write',state,code_challenge:createHash('sha256').update(verifier).digest('base64url'),code_challenge_method:'S256'})
+  const params = new URLSearchParams({client_id:'affiliate-web',response_type:'code',redirect_uri:c.appOrigin+'/api/auth/callback',scope:'openid profile offers:read tracking:write reports:read campaigns:read campaigns:write admin:read',state,code_challenge:createHash('sha256').update(verifier).digest('base64url'),code_challenge_method:'S256'})
   return c.oidcPublic+'/protocol/openid-connect/auth?'+params
 }
 type Tokens = {access_token:string;refresh_token?:string;expires_in:number;id_token?:string}

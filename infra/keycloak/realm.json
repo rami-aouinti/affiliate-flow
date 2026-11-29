@@ -72,7 +72,8 @@
         "tracking:write",
         "reports:read",
         "campaigns:read",
-        "campaigns:write"
+        "campaigns:write",
+        "admin:read"
       ],
       "defaultClientScopes": [
         "roles",
@@ -87,6 +88,9 @@
       },
       {
         "name": "publisher"
+      },
+      {
+        "name": "platform-admin"
       }
     ]
   },
@@ -125,6 +129,14 @@
     },
     {
       "name": "campaigns:write",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "admin:read",
       "protocol": "openid-connect",
       "attributes": {
         "include.in.token.scope": "true",

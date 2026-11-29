@@ -24,6 +24,6 @@ final class SessionController
             return new JsonResponse(['detail' => 'Invalid bearer token.'], 401);
         }
 
-        return new JsonResponse(['subject' => $identity['subject'], 'roles' => array_values(array_intersect($identity['roles'], ['merchant', 'publisher']))], 200, ['Cache-Control' => 'no-store']);
+        return new JsonResponse(['subject' => $identity['subject'], 'roles' => array_values(array_intersect($identity['roles'], ['merchant', 'publisher', 'platform-admin']))], 200, ['Cache-Control' => 'no-store']);
     }
 }
