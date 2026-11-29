@@ -1,7 +1,7 @@
 FROM composer:2 AS composer
 FROM php:8.4-cli-alpine AS api
 RUN apk add --no-cache libpq rabbitmq-c libxml2 oniguruma curl \
-    && apk add --no-cache --virtual .build-deps $PHPIZE_DEPS postgresql-dev rabbitmq-c-dev libxml2-dev oniguruma-dev \
+    && apk add --no-cache --virtual .build-deps $PHPIZE_DEPS linux-headers postgresql-dev rabbitmq-c-dev libxml2-dev oniguruma-dev \
     && docker-php-ext-install -j2 pdo_pgsql mbstring dom xml xmlwriter xmlreader sockets \
     && pecl install amqp \
     && docker-php-ext-enable amqp \
