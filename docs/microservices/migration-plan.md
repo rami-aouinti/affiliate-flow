@@ -58,3 +58,5 @@ Phase 3.6 local evidence: migration 002, snapshot 13 merchants/17 offers/history
 Phase 3.7.1 evidence: RustFS bucket, 296-byte CSV, job validated with 3 rows. HTTP health output not confirmed. Phase 3.7.2 shadow Messenger relay and consumer implemented; see [feed-messenger.md](feed-messenger.md).
 
 Phase 3.7.2 local evidence: HTTP health 200, job validated three rows via Messenger, zero pending/failed; retries not fault-tested. Phase 3.7.3 shadow batch integration implemented, see [feed-catalog-integration.md](feed-catalog-integration.md).
+
+Phase 3.7.3 local evidence: distributed job imported 3/3, receipt matches job ID, unchanged offers version 1, all parity checks pass, zero pending/failed. Phase 3.7.4 distributed price update acceptance script added; see [feed-catalog-update.md](feed-catalog-update.md). Runtime validation pending.
