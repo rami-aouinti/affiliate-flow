@@ -15,6 +15,14 @@ final class PartnerController
     {
     }
 
+    #[Route('/api/v1/campaigns', methods: ['GET'])]
+    public function campaigns(Request $request): JsonResponse
+    {
+        $merchant = $this->merchant($request);
+
+        return null === $merchant ? $this->problem(401, 'Invalid merchant API key.') : new JsonResponse(['items' => $this->partners->campaigns($merchant)]);
+    }
+
     #[Route('/api/v1/campaigns', methods: ['POST'])]
     public function createCampaign(Request $request): JsonResponse
     {

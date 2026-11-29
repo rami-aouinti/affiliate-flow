@@ -114,6 +114,12 @@ final class PartnerService
         return false === $row ? null : $row;
     }
 
+    /** @return list<array<string, mixed>> */
+    public function campaigns(string $merchantId): array
+    {
+        return $this->db->fetchAllAssociative('SELECT * FROM campaigns WHERE merchant_id = ? ORDER BY name, id LIMIT 100', [$merchantId]);
+    }
+
     public function deposit(string $merchantId, string $id, int $amount, string $key): void
     {
         if ($amount <= 0 || strlen($key) > 100 || '' === $key) {
