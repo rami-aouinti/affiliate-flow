@@ -98,7 +98,7 @@ services:
     profiles: [frontend]
     build: ./frontend
     environment:
-      NUXT_BACKEND_URL: http://api:8080
+      NUXT_BACKEND_URL: ${NUXT_BACKEND_URL:-http://api:8080}
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:
@@ -117,7 +117,7 @@ services:
       - --providers.file.filename=/etc/traefik/dynamic.yaml
       - --api.dashboard=false
     volumes:
-      - ./infra/traefik/dynamic.yaml:/etc/traefik/dynamic.yaml:ro
+      - ${TRAEFIK_DYNAMIC_FILE:-./infra/traefik/dynamic.yaml}:/etc/traefik/dynamic.yaml:ro
     ports:
       - "127.0.0.1:8088:8088"
     depends_on:

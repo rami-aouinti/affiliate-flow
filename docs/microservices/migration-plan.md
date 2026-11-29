@@ -36,3 +36,5 @@ Phase 2.2 validated locally: 14 indexed documents, zero pending, fuzzy smartfone
 Phase 2.3 evidence: 14 historical snapshots, 5 merchant names, comparison and historical timestamp endpoints returned correct data. Phase 2.4 initial public-compatible authorization implemented; see [search-security.md](search-security.md). Validation pending.
 
 Phase 2.4 evidence: API key and OAuth2 client credentials returned HTTP 200 on Search, legacy JWT 200, anonymous 401, fuzzy search with JWT returned 5 offers. Negative role/scope and cache outage tests pending. Phase 2.5 RoadRunner runtime and problem responses implemented; see [search-roadrunner.md](search-roadrunner.md). Validation pending.
+
+Phase 2.5 evidence: live/ready up, anonymous 401 problem+json, API key and refreshed JWT success, projection parity OK. Phase 2.6 opt-in gateway read cutover implemented, default remains legacy. See [search-cutover.md](search-cutover.md). Local routing and rollback tests pending.
