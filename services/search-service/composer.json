@@ -11,7 +11,11 @@
     "doctrine/doctrine-bundle": "^2.18",
     "firebase/php-jwt": "^7.2.2",
     "predis/predis": "^3.0",
-    "symfony/http-client": "7.4.*"
+    "symfony/http-client": "7.4.*",
+    "nyholm/psr7": "^1.8",
+    "spiral/roadrunner-http": "^3.6",
+    "symfony/psr-http-message-bridge": "7.4.*",
+    "ext-sockets": "*"
   },
   "repositories": [
     {

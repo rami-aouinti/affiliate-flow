@@ -34,3 +34,5 @@ Phase 2.1 evidence: 3 newly imported events published and processed, zero failur
 Phase 2.2 validated locally: 14 indexed documents, zero pending, fuzzy smartfone returned 5 offers and price/merchant facets. Phase 2.3 implemented: [comparison and price history](search-comparison.md), local validation pending.
 
 Phase 2.3 evidence: 14 historical snapshots, 5 merchant names, comparison and historical timestamp endpoints returned correct data. Phase 2.4 initial public-compatible authorization implemented; see [search-security.md](search-security.md). Validation pending.
+
+Phase 2.4 evidence: API key and OAuth2 client credentials returned HTTP 200 on Search, legacy JWT 200, anonymous 401, fuzzy search with JWT returned 5 offers. Negative role/scope and cache outage tests pending. Phase 2.5 RoadRunner runtime and problem responses implemented; see [search-roadrunner.md](search-roadrunner.md). Validation pending.

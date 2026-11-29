@@ -1,5 +1,5 @@
 FROM composer:2 AS composer
-FROM php:8.4-cli-alpine
+FROM php:8.4-cli-alpine AS search-base
 RUN apk add --no-cache libpq oniguruma curl rabbitmq-c && apk add --no-cache --virtual .build-deps $PHPIZE_DEPS postgresql-dev oniguruma-dev rabbitmq-c-dev linux-headers && docker-php-ext-install -j2 pdo_pgsql mbstring sockets && pecl install amqp && docker-php-ext-enable amqp && apk del .build-deps
 COPY --from=composer /usr/bin/composer /usr/bin/composer
 WORKDIR /workspace/services/search-service
@@ -9,3 +9,8 @@ ENV COMPOSER_ALLOW_SUPERUSER=1
 RUN composer install --no-interaction --prefer-dist --no-progress --no-scripts
 EXPOSE 8080
 CMD ["php","-S","0.0.0.0:8080","-t","public","public/router.php"]
+
+FROM ghcr.io/roadrunner-server/roadrunner:2025.1.5 AS rr-binary
+FROM search-base AS default
+COPY --from=rr-binary /usr/bin/rr /usr/local/bin/rr
+CMD ["rr","serve","-c",".rr.yaml"]

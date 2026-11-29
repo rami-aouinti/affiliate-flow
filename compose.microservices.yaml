@@ -4,6 +4,7 @@ services:
     build: &search-build
       context: .
       dockerfile: services/search-service/Dockerfile
+      target: default
     environment: &search-env
       APP_ENV: dev
       APP_SECRET: ${SEARCH_SHADOW_SECRET:-}
@@ -30,7 +31,7 @@ services:
       postgres:
         condition: service_healthy
     healthcheck:
-      test: ["CMD","curl","-fsS","http://127.0.0.1:8080/health/live"]
+      test: ["CMD","curl","-fsS","http://127.0.0.1:8080/health/ready"]
       interval: 10s
       timeout: 5s
       retries: 10
