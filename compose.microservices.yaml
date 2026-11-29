@@ -85,6 +85,8 @@ services:
       OIDC_CLIENT_ID: affiliate-api
       REDIS_URL: tcp://redis:6379?timeout=0.25&read_write_timeout=0.25
       FEED_CATALOG_SECRET: ${FEED_CATALOG_SECRET:-}
+      FEED_CATALOG_AUTH_MODE: ${FEED_CATALOG_AUTH_MODE:-shared}
+      FEED_SERVICE_SUBJECT: ${FEED_SERVICE_SUBJECT:-}
       DB_NAME: affiliate_catalog
       DB_USER: affiliate_catalog
       DB_PASSWORD: ${CATALOG_DB_PASSWORD:-}
@@ -115,6 +117,9 @@ services:
       FEED_S3_SECRET_KEY: ${FEED_S3_SECRET_KEY:-affiliate-local-storage-secret}
       FEED_S3_BUCKET: affiliate-feed-shadow
       FEED_CATALOG_SECRET: ${FEED_CATALOG_SECRET:-}
+      FEED_CATALOG_AUTH_MODE: ${FEED_CATALOG_AUTH_MODE:-shared}
+      FEED_OAUTH_CLIENT_SECRET: ${FEED_OAUTH_CLIENT_SECRET:-}
+      FEED_TOKEN_URL: http://keycloak:8080/realms/affiliate-flow/protocol/openid-connect/token
       FEED_CATALOG_URL: http://catalog-service:8080/internal/catalog/shadow-batch
       FEED_AMQP_DSN: ${FEED_SHADOW_AMQP_DSN:-amqp://affiliate:affiliate_local@rabbitmq:5672/%2f}
     ports: ["127.0.0.1:8103:8080"]

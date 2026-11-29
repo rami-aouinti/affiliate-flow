@@ -16,7 +16,7 @@ final class JwtVerifier
     ) {
     }
 
-    /** @return array{subject: string, issuer: string, scopes: list<string>, roles: list<string>}|null */
+    /** @return array{subject: string, issuer: string, scopes: list<string>, roles: list<string>, clientId: string}|null */
     public function verify(string $token): ?array
     {
         if ('' === $token || strlen($token) > 16384) {
@@ -44,7 +44,7 @@ final class JwtVerifier
     }
 
     /** @param array<string, mixed> $jwks
-     * @return array{subject: string, issuer: string, scopes: list<string>, roles: list<string>}|null
+     * @return array{subject: string, issuer: string, scopes: list<string>, roles: list<string>, clientId: string}|null
      */
     public function verifyWithKeys(string $token, array $jwks): ?array
     {
@@ -66,7 +66,7 @@ final class JwtVerifier
             $realmRoles = $claims->realm_access->roles ?? [];
             $roles = is_array($realmRoles) ? array_values(array_filter($realmRoles, 'is_string')) : [];
 
-            return ['subject' => $claims->sub, 'issuer' => $this->issuer, 'scopes' => $scopes, 'roles' => $roles];
+            return ['subject' => $claims->sub, 'issuer' => $this->issuer, 'scopes' => $scopes, 'roles' => $roles, 'clientId' => is_string($claims->azp ?? null) ? $claims->azp : ''];
         } catch (\Exception) {
             return null;
         }

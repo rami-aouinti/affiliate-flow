@@ -8,7 +8,7 @@ use Symfony\Component\HttpClient\HttpClient;
 
 final class CatalogClient
 {
-    public function __construct(private readonly string $url, private readonly string $secret)
+    public function __construct(private readonly string $url, private readonly string $secret, private readonly ?ServiceTokenProvider $tokens = null, private readonly string $authMode = 'shared')
     {
     }
 
@@ -17,14 +17,30 @@ final class CatalogClient
      */
     public function import(string $id, string $merchant, array $rows): array
     {
-        if (strlen($this->secret)<32) {
+        if ($this->authMode !== 'oauth' && ($this->authMode !== 'shared' || strlen($this->secret)<32)) {
             throw new \RuntimeException('Catalog integration not configured.');
         }
         $payload = json_encode(['merchantId'=>$merchant,'rows'=>$rows], JSON_THROW_ON_ERROR);
-        $response = HttpClient::create()->request('POST',$this->url,[
-            'headers'=>['X-Feed-Catalog-Secret'=>$this->secret,'Idempotency-Key'=>$id,'Content-Type'=>'application/json'],
-            'body'=>$payload,'timeout'=>15,'max_duration'=>30,'max_redirects'=>0,
+        $headers = ['Idempotency-Key'=>$id,'Content-Type'=>'application/json'];
+        if ($this->authMode === 'oauth') {
+            if ($this->tokens === null) {
+                throw new \RuntimeException('Missing token provider.');
+            }
+            $headers['Authorization'] = 'Bearer '.$this->tokens->token();
+        } else {
+            $headers['X-Feed-Catalog-Secret'] = $this->secret;
+        }
+        $http = HttpClient::create();
+        $response = $http->request('POST',$this->url,[
+            'headers'=>$headers,'body'=>$payload,'timeout'=>15,'max_duration'=>30,'max_redirects'=>0,
         ]);
+        if ($response->getStatusCode() === 401 && $this->authMode === 'oauth' && $this->tokens !== null) {
+            $this->tokens->invalidate();
+            $headers['Authorization'] = 'Bearer '.$this->tokens->token();
+            $response = $http->request('POST',$this->url,[
+                'headers'=>$headers,'body'=>$payload,'timeout'=>15,'max_duration'=>30,'max_redirects'=>0,
+            ]);
+        }
         if ($response->getStatusCode()!==200) {
             throw new \RuntimeException('Catalog import unavailable or rejected.');
         }

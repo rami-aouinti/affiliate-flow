@@ -15,3 +15,8 @@ services:
     arguments:
       $url: '%env(FEED_CATALOG_URL)%'
       $secret: '%env(FEED_CATALOG_SECRET)%'
+      $authMode: '%env(FEED_CATALOG_AUTH_MODE)%'
+  App\Infrastructure\Import\ServiceTokenProvider:
+    arguments:
+      $url: '%env(FEED_TOKEN_URL)%'
+      $secret: '%env(FEED_OAUTH_CLIENT_SECRET)%'

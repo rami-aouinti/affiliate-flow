@@ -25,3 +25,7 @@ services:
   App\Presentation\Http\ShadowBatchController:
     arguments:
       $secret: '%env(FEED_CATALOG_SECRET)%'
+      $authMode: '%env(FEED_CATALOG_AUTH_MODE)%'
+  App\Infrastructure\Security\MachineAuthorization:
+    arguments:
+      $subject: '%env(FEED_SERVICE_SUBJECT)%'

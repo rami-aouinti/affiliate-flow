@@ -7,6 +7,7 @@ namespace App\Presentation\Http;
 use AffiliateFlow\Core\EventIdentifier;
 use App\Application\Catalog\CatalogService;
 use Doctrine\DBAL\Connection;
+use App\Infrastructure\Security\MachineAuthorization;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
@@ -15,14 +16,16 @@ final class ShadowBatchController
 {
     private const MERCHANT = '00000000-0000-4000-8000-000000000101';
 
-    public function __construct(private readonly Connection $db, private readonly CatalogService $catalog, private readonly string $secret)
+    public function __construct(private readonly Connection $db, private readonly CatalogService $catalog, private readonly string $secret, private readonly MachineAuthorization $machine, private readonly string $authMode)
     {
     }
 
     #[Route('/internal/catalog/shadow-batch', methods: ['POST'])]
     public function import(Request $request): JsonResponse
     {
-        if (strlen($this->secret) < 32 || !hash_equals($this->secret, $request->headers->get('X-Feed-Catalog-Secret', ''))) {
+        if ($this->authMode === 'oauth' || $request->headers->has('Authorization')) {
+            $this->machine->requireFeed($request);
+        } elseif ($this->authMode !== 'shared' || strlen($this->secret) < 32 || !hash_equals($this->secret, $request->headers->get('X-Feed-Catalog-Secret', ''))) {
             return new JsonResponse(['detail'=>'Unauthorized'], 401);
         }
         $id = $request->headers->get('Idempotency-Key', '');
