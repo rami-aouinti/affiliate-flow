@@ -44,3 +44,5 @@ Phase 2.6 evidence: all four Search routes via gateway returned 200 and X-Affili
 Phase 2.7: Kubernetes client dry-run passed for both deployments, service and HPA. Basic Search projection validation and Prometheus gauges added; runtime checks and CI pending.
 
 Phase 3.1 Catalog isolated shadow write model implemented; see [catalog-shadow.md](catalog-shadow.md). No authority transfer or event publishing. Local validation pending.
+
+Phase 3.1 local evidence: three offers, history rows and OfferCreated events after repeated import; health up. Phase 3.2 snapshot backfill and parity scripts added; see [catalog-backfill.md](catalog-backfill.md). No authority change.
