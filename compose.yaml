@@ -153,6 +153,7 @@ services:
       - "127.0.0.1:9090:9090"
     volumes:
       - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/prometheus/catalog-alerts.yml:/etc/prometheus/catalog-alerts.yml:ro
       - prometheusdata:/prometheus
   grafana:
     profiles: [monitoring]

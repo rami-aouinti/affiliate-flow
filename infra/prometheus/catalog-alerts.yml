@@ -1,0 +1,13 @@
+groups:
+  - name: catalog-relay
+    rules:
+      - alert: CatalogRelayFailures
+        expr: increase(catalog_live_relay_failures_total[5m]) > 0
+        for: 1m
+        labels: {severity: warning}
+        annotations: {summary: "Catalog live relay publication failures"}
+      - alert: CatalogRelayRetryBacklog
+        expr: catalog_live_relay_retry_pending > 0
+        for: 10m
+        labels: {severity: warning}
+        annotations: {summary: "Catalog relay retry backlog"}

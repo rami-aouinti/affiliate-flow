@@ -10,6 +10,7 @@ services:
     environment:
       APP_ENV: dev
       APP_SECRET: local-only-change-me
+      CATALOG_AUTH_SECRET: ${CATALOG_AUTH_SECRET:-}
       SEARCH_AUTH_SECRET: ${SEARCH_AUTH_SECRET:-}
       WORKFLOW_SECRET: ${WORKFLOW_SECRET:-}
       TRACKING_SECRET: ${TRACKING_SECRET:-local-development-tracking-secret-change-me}

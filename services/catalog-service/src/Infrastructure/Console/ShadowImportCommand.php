@@ -33,7 +33,7 @@ final class ShadowImportCommand extends Command
     {
         $merchant = (string) $input->getArgument('merchant');
         $name = trim((string) $input->getArgument('name'));
-        if (!EventIdentifier::valid($merchant) || $name === '' || mb_strlen($name) > 500) {
+        if ($merchant !== '00000000-0000-4000-8000-000000000101' || $name === '' || mb_strlen($name) > 500) {
             throw new \InvalidArgumentException('Invalid synthetic merchant.');
         }
 

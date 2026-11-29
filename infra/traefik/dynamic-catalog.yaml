@@ -1,0 +1,78 @@
+http:
+  routers:
+    catalog:
+      rule: "Path(`/api/v1/catalog/me`) || Path(`/api/v1/catalog/offers`) || PathRegexp(`^/api/v1/catalog/offers/[0-9a-fA-F-]+(/price-history)?http:
+) || Path(`/api/v1/catalog/imports`) || PathRegexp(`^/api/v1/catalog/imports/[0-9a-fA-F-]+http:
+)"
+      service: catalog
+      middlewares: [api-limit, security, catalog-marker]
+      priority: 210
+    feed:
+      rule: "Path(`/api/v1/feeds`) || PathRegexp(`^/api/v1/feeds/[0-9a-fA-F-]+http:
+)"
+      service: feed
+      middlewares: [api-limit, security, feed-marker]
+      priority: 210
+    internal-deny:
+      rule: PathPrefix(`/internal/`)
+      service: noop@internal
+      priority: 1000
+    search:
+      rule: "Method(`GET`) && (Path(`/api/v1/offers`) || Path(`/api/v1/search/advanced`) || PathRegexp(`^/api/v1/products/[0-9]{13}/(compare|price-history)$`))"
+      service: search
+      middlewares: [api-limit, security, search-marker]
+      priority: 200
+    tracking:
+      rule: PathPrefix(`/r/`)
+      service: backend
+      middlewares: [tracking-limit, security]
+      priority: 100
+    api:
+      rule: PathPrefix(`/api/v1/`) || PathPrefix(`/health/`)
+      service: backend
+      middlewares: [api-limit, security]
+  services:
+    catalog:
+      loadBalancer:
+        servers:
+          - url: http://catalog-service:8080
+    feed:
+      loadBalancer:
+        servers:
+          - url: http://feed-import-service:8080
+    search:
+      loadBalancer:
+        servers:
+          - url: http://search-service:8080
+    backend:
+      loadBalancer:
+        servers:
+          - url: http://api:8080
+  middlewares:
+    catalog-marker:
+      headers:
+        customResponseHeaders:
+          X-Affiliate-Backend: catalog-service
+    feed-marker:
+      headers:
+        customResponseHeaders:
+          X-Affiliate-Backend: feed-import-service
+    search-marker:
+      headers:
+        customResponseHeaders:
+          X-Affiliate-Backend: search-service
+    api-limit:
+      rateLimit:
+        average: 60
+        period: 1m
+        burst: 20
+    tracking-limit:
+      rateLimit:
+        average: 300
+        period: 1m
+        burst: 50
+    security:
+      headers:
+        contentTypeNosniff: true
+        frameDeny: true
+        referrerPolicy: no-referrer

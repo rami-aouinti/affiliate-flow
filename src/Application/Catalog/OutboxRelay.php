@@ -20,6 +20,10 @@ final class OutboxRelay
         $count = 0;
         while ($count < $limit) {
             $published = $this->db->transactional(function (Connection $db): bool {
+                if ('legacy' !== $db->fetchOne('SELECT mode FROM catalog_write_control WHERE singleton=true FOR SHARE')) {
+                    return false;
+                }
+
                 $row = $db->fetchAssociative(
                     'SELECT id, event_type, payload FROM catalog_outbox WHERE published_at IS NULL ORDER BY created_at, id LIMIT 1 FOR UPDATE SKIP LOCKED',
                 );
