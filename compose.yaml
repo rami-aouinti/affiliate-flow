@@ -46,6 +46,7 @@ services:
       OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-local-demo-client-change-me}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       REDIS_URL: tcp://redis:6379?timeout=0.25&read_write_timeout=0.25
+      AUTO_FRAUD: ${AUTO_FRAUD:-0}
       DB_HOST: postgres
       DB_PORT: "5432"
       DB_NAME: ${POSTGRES_DB:-affiliate}
