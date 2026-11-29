@@ -1,8 +1,7 @@
 http:
   routers:
     search:
-      rule: "Method(`GET`) && (Path(`/api/v1/offers`) || Path(`/api/v1/search/advanced`) || PathRegexp(`^/api/v1/products/[0-9]{13}/(compare|price-history)http:
-))"
+      rule: "Method(`GET`) && (Path(`/api/v1/offers`) || Path(`/api/v1/search/advanced`) || PathRegexp(`^/api/v1/products/[0-9]{13}/(compare|price-history)$`))"
       service: search
       middlewares: [api-limit, security, search-marker]
       priority: 200
