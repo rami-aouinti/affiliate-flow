@@ -1846,7 +1846,7 @@ const glossary: Term[] = [
 const termOpen = ref(false)
 const selectedTerm = ref<Term | null>(null)
 function inspectTerm(term: Term) { selectedTerm.value = term; termOpen.value = true }
-const termPattern = new RegExp('(^|[^\\p{L}\\p{N}_])(' + glossary.map(t=>t.term).sort((a,b)=>b.length-a.length).map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\const selectedEdge = ref<Edge | null>(null)')).join('|') + ')(?=$|[^\\p{L}\\p{N}_])','giu')
+const termPattern = new RegExp('(^|[^\\p{L}\\p{N}_])(' + glossary.map(t=>t.term).sort((a,b)=>b.length-a.length).map(s=>s.replace(/[.*+?^${}()|[\]\\]/g, m=>'\\'+m)).join('|') + ')(?=$|[^\\p{L}\\p{N}_])','giu')
 function richText(value: string) {
   const result: { text: string; term?: Term }[] = []
   let offset = 0
