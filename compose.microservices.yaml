@@ -49,3 +49,19 @@ services:
         condition: service_healthy
       search-service:
         condition: service_healthy
+  search-swagger:
+    profiles: [search-docs]
+    image: swaggerapi/swagger-ui:v5.18.2
+    environment:
+      SWAGGER_JSON: /spec/openapi.yaml
+    volumes:
+      - ./services/search-service/docs/openapi.yaml:/spec/openapi.yaml:ro
+  search-docs:
+    profiles: [search-docs]
+    image: nginx:alpine
+    ports:
+      - "127.0.0.1:8098:8080"
+    volumes:
+      - ./infra/swagger/search-nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - search-swagger

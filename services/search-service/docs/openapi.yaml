@@ -1,0 +1,196 @@
+openapi: 3.0.3
+info:
+  title: AffiliateFlow Search API
+  version: 1.0.0
+  description: Public read-only search contract. Publisher API key or JWT with publisher role and offers:read scope. Prices are EUR cents. Search projections are eventually consistent.
+servers:
+  - url: /search-backend
+    description: Local same-origin Swagger proxy to Search Service
+security:
+  - ApiKey: []
+  - Bearer: []
+paths:
+  /api/v1/offers:
+    get:
+      operationId: searchOffers
+      summary: Search PostgreSQL projection
+      parameters:
+        - name: q
+          in: query
+          schema: {type: string, maxLength: 200}
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+        - name: offset
+          in: query
+          schema: {type: integer, minimum: 0, maximum: 10000, default: 0}
+        - name: maxPriceMinor
+          in: query
+          schema: {type: integer, minimum: 0, maximum: 2147483647}
+        - name: merchantId
+          in: query
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OfferPage'}
+        '400': {description: Invalid search parameters}
+        '401': {description: Missing or invalid credentials}
+        '403': {description: Publisher role or offers:read permission missing}
+        '503': {description: Authorization authority or search dependency unavailable}
+  /api/v1/search/advanced:
+    get:
+      operationId: advancedSearch
+      summary: Elasticsearch fuzzy search and facets
+      parameters:
+        - name: q
+          in: query
+          schema: {type: string, maxLength: 200}
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+        - name: offset
+          in: query
+          schema: {type: integer, minimum: 0, maximum: 9900, default: 0}
+        - name: maxPriceMinor
+          in: query
+          schema: {type: integer, minimum: 0, maximum: 2147483647}
+        - name: merchantId
+          in: query
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AdvancedPage'}
+        '400': {description: Invalid search parameters}
+        '401': {description: Missing or invalid credentials}
+        '403': {description: Publisher role or offers:read permission missing}
+        '503': {description: Authorization authority or search dependency unavailable}
+  /api/v1/products/{ean}/compare:
+    get:
+      operationId: comparePrices
+      summary: Cheapest offer per merchant, up to 100 returned
+      parameters:
+        - $ref: '#/components/parameters/Ean'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Comparison'}
+        '401': {description: Missing or invalid credentials}
+        '403': {description: Publisher role or offers:read permission missing}
+        '503': {description: Authorization authority or search dependency unavailable}
+  /api/v1/products/{ean}/price-history:
+    get:
+      operationId: priceHistory
+      summary: Up to 500 observations from the last 90 days
+      parameters:
+        - $ref: '#/components/parameters/Ean'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/History'}
+        '401': {description: Missing or invalid credentials}
+        '403': {description: Publisher role or offers:read permission missing}
+        '503': {description: Authorization authority or search dependency unavailable}
+  /health/live:
+    get:
+      operationId: liveness
+      security: []
+      responses:
+        '200': {description: Process alive}
+  /health/ready:
+    get:
+      operationId: readiness
+      security: []
+      responses:
+        '200': {description: Search database ready}
+        '503': {description: Search database unavailable}
+components:
+  securitySchemes:
+    ApiKey:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+    Bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    Ean:
+      name: ean
+      in: path
+      required: true
+      schema: {type: string, pattern: '^[0-9]{13}$'}
+  schemas:
+    Offer:
+      type: object
+      required: [offer_id, merchant_id, title, ean, price_minor, currency, version]
+      properties:
+        offer_id: {type: string, format: uuid}
+        merchant_id: {type: string, format: uuid}
+        merchant_name: {type: string}
+        title: {type: string}
+        ean: {type: string, nullable: true}
+        price_minor: {type: integer, minimum: 0}
+        currency: {type: string, enum: [EUR]}
+        version: {type: integer, minimum: 1}
+    OfferPage:
+      type: object
+      required: [items, limit, offset]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/Offer'}
+        limit: {type: integer}
+        offset: {type: integer}
+    AdvancedPage:
+      allOf:
+        - $ref: '#/components/schemas/OfferPage'
+        - type: object
+          required: [facets]
+          properties:
+            facets:
+              description: Elasticsearch merchant and price aggregations
+              oneOf:
+                - type: object
+                  additionalProperties: true
+                - type: array
+                  items: {}
+    Comparison:
+      type: object
+      required: [ean, currency, merchantCount, minPriceMinor, maxPriceMinor, items]
+      properties:
+        ean: {type: string}
+        currency: {type: string, enum: [EUR]}
+        merchantCount: {type: integer}
+        minPriceMinor: {type: integer, nullable: true}
+        maxPriceMinor: {type: integer, nullable: true}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/Offer'}
+    History:
+      type: object
+      required: [ean, items]
+      properties:
+        ean: {type: string}
+        items:
+          type: array
+          items:
+            type: object
+            required: [offer_id, merchant_id, merchant_name, version, price_minor, currency, observed_at]
+            properties:
+              offer_id: {type: string, format: uuid}
+              merchant_id: {type: string, format: uuid}
+              merchant_name: {type: string}
+              version: {type: integer}
+              price_minor: {type: integer}
+              currency: {type: string, enum: [EUR]}
+              observed_at: {type: string, description: PostgreSQL timestamp with time zone}
