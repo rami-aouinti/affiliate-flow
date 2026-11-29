@@ -1,0 +1,3 @@
+# Updating an existing local realm
+
+After Keycloak is ready, run `bash scripts/keycloak-provision.sh` from the repository root (requires jq and Docker Compose). This updates the existing realm without removing its volume. The script uses the configured local bootstrap administrator credentials; if changed after bootstrap, update the credentials before running. It creates missing roles/scopes, assigns optional client scopes and adds the publisher role to the demo service account. It does not bind an identity to a merchant or publisher in the application database; use app:oidc:bind separately after verifying the token subject. This is a local demo, not production provisioning.
