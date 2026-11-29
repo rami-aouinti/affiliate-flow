@@ -1,0 +1,20 @@
+asyncapi: '3.0.0'
+info:
+  title: AffiliateFlow catalog events
+  version: '1.0.0'
+channels:
+  catalog:
+    address: affiliate.catalog
+    messages:
+      offer:
+        payload:
+          $ref: ../events/catalog-offer-v1.schema.json
+operations:
+  publishOffer:
+    action: send
+    channel:
+      $ref: '#/channels/catalog'
+  consumeOffer:
+    action: receive
+    channel:
+      $ref: '#/channels/catalog'

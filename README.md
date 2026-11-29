@@ -8,6 +8,11 @@ Existing MVP implementation and local validation are tracked by AF-001–AF-012.
 ## Business flow
 Advertisers fund campaigns and provide offers. Publishers discover offers and display tracking links. Visitors are redirected to merchants. Valid CPC clicks earn publisher revenue without requiring a sale. Future models include CPA, CPS, CPL, CPM and hybrid commissions.
 
+## Microservices migration (started)
+- [Target architecture and ownership](docs/microservices/architecture.md)
+- [Phased migration and acceptance gates](docs/microservices/migration-plan.md)
+- [First isolated Search shadow service](docs/microservices/search-shadow.md)
+
 ## Architecture
 ```mermaid
 flowchart LR

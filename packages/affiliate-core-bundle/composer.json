@@ -1,0 +1,12 @@
+{
+  "name": "affiliate-flow/core",
+  "type": "library",
+  "require": {
+    "php": "^8.4"
+  },
+  "autoload": {
+    "psr-4": {
+      "AffiliateFlow\\Core\\": "src/"
+    }
+  }
+}

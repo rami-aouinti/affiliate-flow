@@ -1,0 +1,11 @@
+FROM composer:2 AS composer
+FROM php:8.4-cli-alpine
+RUN apk add --no-cache libpq oniguruma curl && apk add --no-cache --virtual .build-deps $PHPIZE_DEPS postgresql-dev oniguruma-dev && docker-php-ext-install -j2 pdo_pgsql mbstring && apk del .build-deps
+COPY --from=composer /usr/bin/composer /usr/bin/composer
+WORKDIR /workspace/services/search-service
+COPY packages/affiliate-core-bundle /workspace/packages/affiliate-core-bundle
+COPY services/search-service/ ./
+ENV COMPOSER_ALLOW_SUPERUSER=1
+RUN composer install --no-interaction --prefer-dist --no-progress --no-scripts
+EXPOSE 8080
+CMD ["php","-S","0.0.0.0:8080","-t","public","public/router.php"]

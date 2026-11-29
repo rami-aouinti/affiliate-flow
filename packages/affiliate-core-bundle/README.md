@@ -1,0 +1,2 @@
+# AffiliateFlow technical core
+Initial Composer library, not yet a registered Symfony bundle. Technical identifiers only. Future additions: health, security, correlation, telemetry and messaging. No domain models or shared database access.

@@ -1,0 +1,29 @@
+framework:
+  secret: '%env(APP_SECRET)%'
+  messenger:
+    failure_transport: feed_failed
+    transports:
+      async: '%env(MESSENGER_TRANSPORT_DSN)%'
+      feed_import:
+        dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+        options:
+          exchange:
+            name: affiliate.feed.import
+          queues:
+            affiliate.feed.import: ~
+          confirm_timeout: 5
+        retry_strategy:
+          max_retries: 3
+          delay: 1000
+          multiplier: 2
+          max_delay: 10000
+      feed_failed:
+        dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+        options:
+          exchange:
+            name: affiliate.feed.failed
+          queues:
+            affiliate.feed.failed: ~
+          confirm_timeout: 5
+    routing:
+      App\Infrastructure\Messaging\ProcessFeed: feed_import

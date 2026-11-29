@@ -1,0 +1,28 @@
+# Strangler Fig migration plan
+Never remove the legacy route or table before parity, ownership and rollback gates pass. Keep master deployable. New business models are deferred until relevant ownership boundaries are established.
+
+| Phase | Deliverable | Acceptance gate | Status |
+|---|---|---|---|
+| 0 | Target architecture, ownership, contracts | Reviewed design and repository structure | Implemented |
+| 1 | Core technical package, isolated Search database, shadow Search deployable | Independent boot, migrations, auth, replay, query parity | Initial implementation |
+| 2 | Search cutover | Complete historical backfill, dedicated live queue, no missing events, tenant auth parity, advanced search/comparison parity or explicit routing, rollback switch | Planned |
+| 3 | Catalog and Feed Import | Catalog owns writes, import uses contract, price history and outbox parity | Planned |
+| 4 | Tracking | Signed links, redirect safety, click durability, campaign eligibility contract, load and failover tests | Planned |
+| 5 | Fraud and Workflow | Event-driven dispatch, persisted decisions, idempotent Temporal activities, replay and failure tests | Planned |
+| 6 | Revenue | Exclusive ledger ownership, atomic budget and settlement, reconcile every balance, no double debit, controlled write cutover | Planned |
+| 7 | Merchant and Publisher | Identity/API key authority and tenant mapping contracts, rotation and revocation tests | Planned |
+| 8 | Reporting, Webhooks, Notification | Independent projections, separate queues, deduplication and private tenant signals | Planned |
+| 9 | Conversion | CPA/CPS/CPL, conversion dedupe and financial invariants | Planned |
+| 10 | Retire legacy | No remaining route or data dependency; backup, restore, rollback and operational signoff | Planned |
+
+## Phase 1 detail
+Search shadow owns its own database and never writes legacy data. Existing Catalog outbox remains unchanged. Use operator-controlled export of retained OfferCreated/OfferUpdated payloads and authenticated replay into shadow Search. Replay is repeatable and stale-safe. This initial phase intentionally does not subscribe a live broker queue or change BFF routing; the existing search continues serving traffic. Next: declare distinct durable shadow queue before taking backfill snapshot, consume with ACK after commit, compare both responses, add authorization delegation and explicit gateway cutover. Stop before removing legacy data.
+## Cutover checklist for each context
+1. Define source of truth, public/internal API, events, migration and compatibility.
+2. Provision isolated database/role and service image; run service-specific migrations.
+3. Establish durable consumer queue before snapshot; replay idempotently; reconcile counts and versions.
+4. Verify auth/tenant isolation, contracts, retries, timeout, health, metrics, and load.
+5. Shadow reads and compare, then switch explicit route with rollback flag.
+6. For writes, quiesce or fence old writer; reconcile and transfer authority once; no uncoordinated dual writes.
+7. Monitor lag, error rate and invariants; rollback reads freely, writes require explicit reconciliation.
+8. Remove legacy path only after acceptance evidence.

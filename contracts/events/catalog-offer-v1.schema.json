@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Catalog offer event v1",
+  "type": "object",
+  "required": [
+    "eventId",
+    "type",
+    "schemaVersion",
+    "offerId",
+    "merchantId",
+    "title",
+    "price_minor",
+    "currency",
+    "version"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "type": {
+      "enum": [
+        "OfferCreated",
+        "OfferUpdated"
+      ]
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "offerId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "merchantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "ean": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9]{13}$"
+    },
+    "price_minor": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2147483647
+    },
+    "currency": {
+      "const": "EUR"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    }
+  },
+  "additionalProperties": true
+}

@@ -1,0 +1,26 @@
+services:
+  search-service:
+    profiles: [microservices]
+    build:
+      context: .
+      dockerfile: services/search-service/Dockerfile
+    environment:
+      APP_ENV: dev
+      APP_SECRET: ${SEARCH_SHADOW_SECRET:-}
+      SEARCH_SHADOW_SECRET: ${SEARCH_SHADOW_SECRET:-}
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: affiliate_search
+      DB_USER: affiliate_search
+      DB_PASSWORD: ${SEARCH_DB_PASSWORD:?Set SEARCH_DB_PASSWORD}
+      DATABASE_URL: postgresql://affiliate_search:${SEARCH_DB_PASSWORD:?Set SEARCH_DB_PASSWORD}@postgres:5432/affiliate_search?serverVersion=16
+    ports:
+      - "127.0.0.1:8097:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD","curl","-fsS","http://127.0.0.1:8080/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 10

@@ -1,0 +1,10 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+  App\:
+    resource: '../src/'
+    exclude: ['../src/Kernel.php']
+  App\Presentation\Http\ShadowSearchController:
+    arguments:
+      $secret: '%env(SEARCH_SHADOW_SECRET)%'
