@@ -1,5 +1,5 @@
 <script setup lang="ts">
-type Node = { group: string; id: string; name: string; status: string; role: string; flow: string; stack: string; links: string[]; why: string; example: string; limit: string }
+type Node = { group: string; id: string; name: string; status: string; role: string; flow: string; stack: string; links: string[]; why: string; example: string; limit: string; story: string }
 const nodes: Node[] = [
   {
     "group": "edge",
@@ -15,7 +15,8 @@ const nodes: Node[] = [
     ],
     "why": "Nuxt permet le rendu serveur et le BFF évite d'exposer les secrets côté navigateur. Vue rend les écrans réactifs et Vuetify fournit des composants cohérents.",
     "example": "Un publisher ouvre le catalogue : le BFF transmet la requête autorisée et affiche les résultats.",
-    "limit": "Le BFF ne remplace pas les contrôles d'autorisation du backend."
+    "limit": "Le BFF ne remplace pas les contrôles d'autorisation du backend.",
+    "story": "J'ai développé le frontend pour réunir les espaces marchand, publisher et administrateur dans une seule interface. Le problème était d'offrir une expérience fluide sans exposer les secrets des services au navigateur. J'ai utilisé Nuxt et Vue pour construire une interface réactive, Vuetify pour les composants et un BFF pour relayer les requêtes vers le backend configuré. J'ai intégré OIDC pour les sessions et Mercure pour les signaux de rafraîchissement, avec polling en secours."
   },
   {
     "group": "edge",
@@ -31,7 +32,8 @@ const nodes: Node[] = [
     ],
     "why": "Traefik centralise le routage et permet une migration progressive sans changer les URL clientes.",
     "example": "Basculer les routes Search vers le service extrait, puis revenir au backend historique si nécessaire.",
-    "limit": "Rollback explicite en restaurant le fichier dynamique ; pas de fallback silencieux. Le test browser/rollback est encore à confirmer. TLS et HA de production non démontrés."
+    "limit": "Rollback explicite en restaurant le fichier dynamique ; pas de fallback silencieux. Le test browser/rollback est encore à confirmer. TLS et HA de production non démontrés.",
+    "story": "J'ai intégré Traefik parce que je voulais un point d'entrée configurable pendant la migration Strangler Fig. Le problème était de déplacer les lectures Search sans casser les autres API. J'ai défini des routes HTTP GET explicites, conservé le backend historique par défaut et ajouté un marqueur X-Affiliate-Backend. Une expression régulière a été corrigée pour préserver son ancre de fin. Le rollback reste volontairement explicite, sans fallback silencieux."
   },
   {
     "group": "edge",
@@ -47,7 +49,8 @@ const nodes: Node[] = [
     ],
     "why": "Séparer identité humaine et machine, scopes de lecture/écriture et moindre privilège. Les clés JWKS publiques permettent une vérification locale des JWT sans introspection systématique.",
     "example": "Un marchand se connecte et reçoit une session liée à ses droits.",
-    "limit": "Les scopes optionnels requestables ne suffisent pas à autoriser un tenant. TLS et gestion de secrets nécessaires en production. Tests positifs marchand et négatifs rôle/scope encore incomplets."
+    "limit": "Les scopes optionnels requestables ne suffisent pas à autoriser un tenant. TLS et gestion de secrets nécessaires en production. Tests positifs marchand et négatifs rôle/scope encore incomplets.",
+    "story": "J'ai intégré Keycloak pour centraliser l'identité des marchands, des publishers et des services. Au départ, Feed et Catalog communiquaient avec un secret partagé ; j'ai ajouté OAuth2 Client Credentials pour distinguer l'identité machine de l'identité utilisateur. Catalog vérifie le JWT, le subject épinglé, azp, le rôle feed-service et le scope catalog:import. J'ai aussi séparé les scopes marchand catalog:read/write et feeds:read/write. Le mode OAuth a été testé avec trois produits importés et le secret partagé refusé en HTTP 401."
   },
   {
     "group": "business",
@@ -63,7 +66,8 @@ const nodes: Node[] = [
     ],
     "why": "PostgreSQL convient aux profils structurés et aux contraintes d'intégrité. Symfony sépare API, application et domaine.",
     "example": "Créer un marchand et rattacher ses campagnes à son identité.",
-    "limit": "La séparation physique du contexte reste à réaliser ; pas de jointures interservices dans la cible."
+    "limit": "La séparation physique du contexte reste à réaliser ; pas de jointures interservices dans la cible.",
+    "story": "J'ai développé le domaine Merchant dans le backend Symfony historique parce qu'il fallait identifier les annonceurs, leurs campagnes et leurs offres. Le principal problème était l'isolation des tenants : un marchand ne doit jamais pouvoir accéder aux données d'un autre. J'ai utilisé PostgreSQL pour les identités et les contraintes, et des API REST pour les opérations. Pendant l'extraction de Catalog et Feed, j'ai conservé le mapping marchand dans l'autorité historique et ajouté une délégation d'autorisation. L'extraction indépendante de Merchant reste à faire."
   },
   {
     "group": "business",
@@ -79,7 +83,8 @@ const nodes: Node[] = [
     ],
     "why": "Symfony et PostgreSQL permettent de gérer des identités et permissions persistantes.",
     "example": "Un publisher autorisé crée un lien affilié pour une offre.",
-    "limit": "Isoler les tenants et prévoir rotation/révocation des clés."
+    "limit": "Isoler les tenants et prévoir rotation/révocation des clés.",
+    "story": "J'ai développé le domaine Publisher dans le backend historique pour gérer les éditeurs qui diffusent les offres et perçoivent une rémunération. Il fallait contrôler l'accès au catalogue, aux liens de tracking et aux statistiques. J'ai utilisé Symfony et PostgreSQL pour les comptes et les clés API, puis la vérification JWT et la délégation d'autorisation pour Search. Le service extrait n'accède pas directement aux tables des publishers. L'extraction du domaine reste prévue."
   },
   {
     "group": "business",
@@ -87,7 +92,7 @@ const nodes: Node[] = [
     "name": "Catalog",
     "status": "Service parallèle ; import réel préparé, désactivé",
     "role": "Offres, prix des produits et historique des prix.",
-    "flow": "Possède affiliate_catalog, les offres, snapshots, Outbox et reçus d'import. Backfill cohérent depuis le backend historique, puis import synthétique par lots. L'API POST /api/v1/catalog/imports est implémentée mais refuse les écritures réelles tant que catalog_import_control n'est pas active. Le backend historique reste propriétaire.",
+    "flow": "Possède affiliate_catalog, les offres, snapshots, Outbox et reçus d'import. Backfill cohérent depuis le backend historique, puis import synthétique par lots. L'API POST /api/v1/catalog/imports est implémentée mais refuse les écritures réelles tant que catalog_import_control n'est pas active. Le backend historique reste propriétaire. Un endpoint interne /internal/catalog/production-batch accepte l'identité OAuth machine épinglée et le marchand issu du job persisté ; les imports réels partagent les reçus et restent bloqués par le fence.",
     "stack": "Symfony, PostgreSQL, Outbox",
     "links": [
       "feed",
@@ -96,7 +101,8 @@ const nodes: Node[] = [
     ],
     "why": "PostgreSQL et Doctrine DBAL assurent une transaction locale pour offres, historique, Outbox et reçu. Les verrous transactionnels et le hash du corps rendent les imports sûrs face aux retries. Le write fence prépare un transfert unique d'autorité sans dual-write incontrôlé.",
     "example": "Une offre passe de 799 à 749 euros ; conserver la version et produire OfferUpdated.",
-    "limit": "Pas de bascule réelle : activation non exposée, routage gateway absent, référence marchand à synchroniser, tests actifs et réconciliation finale à terminer."
+    "limit": "Pas de bascule réelle : activation non exposée, routage gateway absent, référence marchand à synchroniser, tests actifs et réconciliation finale à terminer. Le client Feed est un délégué de confiance, pas un token exchange par job.",
+    "story": "J'ai développé Catalog parce que le projet doit gérer les offres des marchands, leurs prix et leurs évolutions sans dépendre du service de recherche. Le problème était d'extraire les écritures du monolithe sans perdre les identifiants, les versions et l'historique. J'ai utilisé un snapshot repeatable-read, COPY et des parity checks pour transférer les données vers PostgreSQL. J'ai ajouté une Transactional Outbox pour publier les changements après le commit et un reçu d'import avec Idempotency-Key et hash SHA-256 pour neutraliser les retries. Le test distribué a confirmé un passage du prix de 49900 à 45900 centimes et de la version 1 à 2. J'ai ensuite préparé un Write Fence et une API d'import réelle avec isolation tenant. La propriété des écritures n'a pas encore été transférée : le contrôle reste paused et le backend historique demeure la référence."
   },
   {
     "group": "business",
@@ -104,7 +110,7 @@ const nodes: Node[] = [
     "name": "Feed Import",
     "status": "Service parallèle (shadow)",
     "role": "Sources de catalogues, fichiers et tâches d'importation.",
-    "flow": "Le fichier original est conservé dans RustFS ; PostgreSQL garde le job durable. Le dispatch publie seulement son UUID dans Messenger. Le worker verrouille le job, valide le CSV et transmet un lot déterministe à Catalog avec Idempotency-Key. OAuth2 client credentials est pris en charge et a été testé en mode oauth.",
+    "flow": "Le fichier original est conservé dans RustFS ; PostgreSQL garde le job durable. Le dispatch publie seulement son UUID dans Messenger. Le worker verrouille le job, valide le CSV et transmet un lot déterministe à Catalog avec Idempotency-Key. OAuth2 client credentials est pris en charge et a été testé en mode oauth. La phase 3.8.5 ajoute POST/GET /api/v1/feeds et GET /api/v1/feeds/{id} sur le port 8103, avec autorisation marchand déléguée et gate FEED_PRODUCTION_ENABLED désactivée.",
     "stack": "Symfony Messenger, RabbitMQ, RustFS, PostgreSQL, OAuth2, Symfony HttpClient",
     "links": [
       "rustfs",
@@ -113,7 +119,8 @@ const nodes: Node[] = [
     ],
     "why": "Le stockage S3 évite de placer les fichiers dans les messages. SKIP LOCKED permet à plusieurs dispatchers de réclamer des jobs sans attendre les mêmes lignes ; les confirms précèdent dispatched_at. Le client OAuth2 possède une identité dédiée plutôt qu'un secret partagé entre services.",
     "example": "Un CSV est stocké puis validé ; le worker envoie les lignes normalisées à Catalog.",
-    "limit": "Le mode shared reste la valeur de configuration par défaut ; le mode oauth refuse le secret partagé. En cas d'épuisement des retries techniques, inspecter le failed transport ; ne pas effacer dispatched_at arbitrairement. Le flux réel vers Catalog n'est pas encore activé."
+    "limit": "Le mode shared reste la valeur de configuration par défaut ; le mode oauth refuse le secret partagé. En cas d'épuisement des retries techniques, inspecter le failed transport ; ne pas effacer dispatched_at arbitrairement. Le flux réel vers Catalog n'est pas encore activé. Le routage public gateway n'est pas activé ; les tests du chemin réel restent à faire en base jetable.",
+    "story": "J'ai développé Feed Import parce que les marchands doivent pouvoir fournir des catalogues volumineux sans bloquer les requêtes HTTP ni les autres services. J'ai choisi RustFS avec Flysystem pour conserver les fichiers originaux, PostgreSQL pour garder un état durable du job, et Symfony Messenger avec RabbitMQ pour traiter les imports en arrière-plan. Le risque était de perdre une tâche entre la sauvegarde et la publication, ou de répéter un import après une panne. J'ai donc utilisé SKIP LOCKED, Publisher Confirms, des verrous de job et une Idempotency-Key stable. J'ai ajouté OAuth2 Client Credentials pour les appels Catalog, avec renouvellement du jeton après un 401. Le flux shadow a importé trois produits sur trois. J'ai ensuite préparé les endpoints marchands et un dispatcher automatique ; FEED_PRODUCTION_ENABLED reste désactivé et le chemin réel n'est pas validé."
   },
   {
     "group": "business",
@@ -130,7 +137,8 @@ const nodes: Node[] = [
     ],
     "why": "CQRS sépare les lectures des écritures. Doctrine DBAL et les contraintes SQL assurent l'intégrité de la projection. RoadRunner maintient deux processus PHP, mais recrée le kernel Symfony par requête pour limiter les fuites d'état. Elasticsearch optimise recherche floue, EAN, filtres et facettes.",
     "example": "Rechercher « smartfone » et comparer les offres par EAN.",
-    "limit": "Les lectures Elasticsearch sont éventuellement cohérentes. Le service dépend encore de l'autorité partenaire historique pour les droits. Le rollback du gateway et les pannes d'autorisation restent à tester. Le benchmark local ne constitue pas un SLA."
+    "limit": "Les lectures Elasticsearch sont éventuellement cohérentes. Le service dépend encore de l'autorité partenaire historique pour les droits. Le rollback du gateway et les pannes d'autorisation restent à tester. Le benchmark local ne constitue pas un SLA.",
+    "story": "J'ai extrait Search en premier parce que la recherche de produits est une charge de lecture indépendante du catalogue transactionnel. Le problème était de migrer sans interrompre les lectures, de reconstruire les offres existantes et de gérer les événements dupliqués ou désordonnés. J'ai choisi CQRS, une base PostgreSQL dédiée, RabbitMQ et une Transactional Inbox. J'ai ajouté une vérification de version monotone, un historique de prix et un backlog durable pour Elasticsearch. Ainsi une panne de l'index n'efface pas la projection SQL. J'ai corrigé le kernel Symfony indépendant, supprimé la configuration Messenger héritée et intégré RoadRunner avec renouvellement du kernel par requête. J'ai ensuite ajouté l'autorisation déléguée, OpenAPI, les métriques et k6. Quatre routes gateway ont répondu 200 ; la bascule est optionnelle et les tests de rollback restent à compléter."
   },
   {
     "group": "business",
@@ -146,7 +154,8 @@ const nodes: Node[] = [
     ],
     "why": "Un lien signé empêche la modification arbitraire des paramètres ; PostgreSQL conserve un clic durable avant le traitement financier.",
     "example": "Un utilisateur clique sur un lien ; il est redirigé vers le marchand.",
-    "limit": "Réduire la latence et empêcher les redirections ouvertes ; ne pas facturer deux fois."
+    "limit": "Réduire la latence et empêcher les redirections ouvertes ; ne pas facturer deux fois.",
+    "story": "J'ai développé le domaine Tracking pour que chaque clic puisse être attribué au bon publisher, marchand et produit. Le problème était d'enregistrer un clic fiable sans ralentir la redirection ni permettre la modification du lien. J'ai utilisé des liens signés et PostgreSQL pour la persistance, puis des événements pour découpler les traitements suivants. La validation antifraude et le règlement ne doivent pas être confondus avec la redirection. Ce domaine reste dans le backend historique ; son extraction et les tests de charge dédiés sont prévus."
   },
   {
     "group": "business",
@@ -163,7 +172,8 @@ const nodes: Node[] = [
     ],
     "why": "PostgreSQL conserve la décision de validation ; Redis peut accélérer des compteurs temporaires sans devenir la source de vérité.",
     "example": "Un clic suspect est rejeté avant toute facturation.",
-    "limit": "Les règles peuvent générer des faux positifs ; conserver le motif et permettre l'audit."
+    "limit": "Les règles peuvent générer des faux positifs ; conserver le motif et permettre l'audit.",
+    "story": "J'ai développé le domaine Fraud pour éviter de facturer des clics invalides. Le problème était de séparer la décision de validation de la logique financière et de garder une trace des motifs. J'ai ajouté une politique de risque configurable et versionnée, des décisions persistantes et des analyses shadow. PostgreSQL conserve les résultats et Redis peut accélérer des données temporaires sans devenir la référence. L'extraction indépendante reste à faire."
   },
   {
     "group": "business",
@@ -180,7 +190,8 @@ const nodes: Node[] = [
     ],
     "why": "ACID protège le budget et le registre financier ; Event Sourcing permet de reconstruire les décisions ; CQRS sépare les consultations.",
     "example": "CPC de 30 centimes, part publisher de 20 centimes : marge brute de 10 centimes pour un clic valide et financé.",
-    "limit": "Contrôler la concurrence et l'unicité des règlements ; aucun paiement réel dans la démo."
+    "limit": "Contrôler la concurrence et l'unicité des règlements ; aucun paiement réel dans la démo.",
+    "story": "J'ai développé Revenue pour gérer les budgets des campagnes et le partage des revenus entre marchand, publisher et plateforme. Le problème essentiel était d'éviter une double facturation ou un solde incohérent quand plusieurs clics sont traités simultanément. J'ai utilisé PostgreSQL et les transactions ACID, Event Sourcing pour reconstruire les campagnes, CQRS pour les lectures et une Transactional Outbox pour publier les règlements. Les montants sont des centimes entiers et le règlement est idempotent. Ce domaine reste dans le backend historique ; aucun paiement réel n'est réalisé."
   },
   {
     "group": "business",
@@ -196,7 +207,8 @@ const nodes: Node[] = [
     ],
     "why": "Les projections évitent de recalculer le registre à chaque lecture ; ClickHouse est adapté aux agrégations massives.",
     "example": "Afficher les clics validés et les revenus par jour.",
-    "limit": "Les statistiques peuvent être en retard ; le ledger PostgreSQL reste la référence financière."
+    "limit": "Les statistiques peuvent être en retard ; le ledger PostgreSQL reste la référence financière.",
+    "story": "J'ai développé Reporting pour donner aux partenaires des statistiques de clics, de dépenses et de revenus sans recalculer le registre financier à chaque requête. J'ai utilisé des projections PostgreSQL et ajouté ClickHouse comme entrepôt analytique optionnel. J'ai intégré des exports XLSX et PDF et des signaux Mercure. Le problème de doublons dans l'entrepôt est traité par event_id et FINAL lors des agrégations. Les rapports peuvent être en retard et PostgreSQL reste la référence financière."
   },
   {
     "group": "business",
@@ -211,7 +223,8 @@ const nodes: Node[] = [
     ],
     "why": "HTTP permet aux partenaires de recevoir les événements ; HMAC protège l'intégrité et l'origine du message.",
     "example": "Notifier un marchand après ClickSettled.",
-    "limit": "Livraison au moins une fois, déduplication et retries ; liste d'hôtes HTTPS autorisés."
+    "limit": "Livraison au moins une fois, déduplication et retries ; liste d'hôtes HTTPS autorisés.",
+    "story": "J'ai développé le domaine Webhook pour prévenir les marchands lorsqu'un clic est réglé. Le problème était de livrer une notification même après une panne réseau sans exposer de secrets ni facturer à nouveau. J'ai utilisé des tentatives persistantes, un identifiant de livraison stable, HMAC-SHA256 et des retries avec backoff. J'ai limité les destinations à des hôtes HTTPS autorisés. La livraison reste at-least-once et l'extraction indépendante est prévue."
   },
   {
     "group": "business",
@@ -228,7 +241,8 @@ const nodes: Node[] = [
     ],
     "why": "PostgreSQL permet de dédupliquer les conversions et de protéger les montants ; événements pour découpler les consommateurs.",
     "example": "Une vente attribuée à un clic pourrait déclencher une commission CPS.",
-    "limit": "Architecture cible : ne pas confondre avec la facturation CPC déjà existante."
+    "limit": "Architecture cible : ne pas confondre avec la facturation CPC déjà existante.",
+    "story": "J'ai prévu ce domaine pour étendre le modèle CPC à des conversions CPA, CPS et CPL. Il devra attribuer une vente ou une action à un clic et éviter de rémunérer plusieurs fois la même conversion. Je prévois PostgreSQL pour l'intégrité, une clé d'idempotence et des événements versionnés pour découpler attribution et règlement. Il s'agit d'une conception cible, pas d'un microservice déjà extrait ou validé."
   },
   {
     "group": "business",
@@ -244,7 +258,8 @@ const nodes: Node[] = [
     ],
     "why": "Mercure utilise SSE pour diffuser des signaux sans polling permanent ; Outbox durable pour publier après commit.",
     "example": "Un publisher reçoit un signal et recharge ses statistiques.",
-    "limit": "Le service indépendant reste une cible ; autoriser chaque topic privé."
+    "limit": "Le service indépendant reste une cible ; autoriser chaque topic privé.",
+    "story": "J'ai prévu un domaine Notification indépendant pour isoler les signaux temps réel des opérations métier. J'ai déjà intégré Mercure et une Outbox durable dans le backend historique pour publier après commit et limiter chaque abonnement à son tenant. Le futur consommateur indépendant pourra recevoir les événements et les transformer en signaux. Le problème est d'éviter des mises à jour perdues ou visibles par un autre tenant."
   },
   {
     "group": "bus",
@@ -262,7 +277,8 @@ const nodes: Node[] = [
     ],
     "why": "RabbitMQ découple producteurs et consommateurs ; les files permettent de lisser les pics et réessayer les messages.",
     "example": "OfferUpdated peut alimenter Search sans bloquer Catalog.",
-    "limit": "At-least-once, pas exactly-once ; ACK après commit, déduplication et DLQ."
+    "limit": "At-least-once, pas exactly-once ; ACK après commit, déduplication et DLQ.",
+    "story": "J'ai intégré RabbitMQ pour éviter que les services attendent tous la fin d'un traitement synchrone. Le problème était de distribuer les événements de catalogue et les jobs Feed sans perdre les tâches après un commit. J'ai utilisé AMQP, Transactional Outbox, Publisher Confirms et Transactional Inbox. J'ai isolé les queues live et shadow et ajouté des retries et une DLQ. RabbitMQ garantit ici une livraison at-least-once avec déduplication applicative, pas exactly-once."
   },
   {
     "group": "infra",
@@ -280,7 +296,8 @@ const nodes: Node[] = [
     ],
     "why": "Transactions ACID, contraintes uniques et JSONB pour événements structurés : particulièrement utiles pour le ledger.",
     "example": "Enregistrer règlement, ledger et Outbox dans une seule transaction locale.",
-    "limit": "Chaque service cible possède sa base logique ; sauvegardes et restauration nécessaires."
+    "limit": "Chaque service cible possède sa base logique ; sauvegardes et restauration nécessaires.",
+    "story": "J'ai choisi PostgreSQL parce que les offres, jobs, identités et écritures financières ont besoin de transactions fiables. J'ai utilisé ACID, des contraintes uniques, JSONB pour certains événements et des verrous SQL pour éviter les courses. Pour l'extraction, j'ai créé des bases logiques distinctes sur la même instance locale. J'ai utilisé repeatable-read pour le backfill, SKIP LOCKED pour le dispatch et FOR SHARE pour le Write Fence. Une seule instance locale n'est pas une architecture HA."
   },
   {
     "group": "infra",
@@ -297,7 +314,8 @@ const nodes: Node[] = [
     ],
     "why": "Temporal conserve l'état d'un workflow et gère retries et reprise ; Go SDK exécute les activités.",
     "example": "Reprendre le règlement après une erreur réseau sans refacturer un clic.",
-    "limit": "Temporal ne remplace ni RabbitMQ ni le ledger ; les activités doivent être idempotentes."
+    "limit": "Temporal ne remplace ni RabbitMQ ni le ledger ; les activités doivent être idempotentes.",
+    "story": "J'ai intégré Temporal pour expérimenter une orchestration durable du règlement des clics. Le problème était de reprendre les activités après une panne ou une perte de réponse sans facturer deux fois. J'ai utilisé un worker Go avec un workflow ID stable et des activités Symfony idempotentes. Temporal conserve l'état du workflow et applique des retries ; PostgreSQL reste la référence financière. Le profil de développement n'est pas une installation de production HA."
   },
   {
     "group": "infra",
@@ -313,7 +331,8 @@ const nodes: Node[] = [
     ],
     "why": "Éviter une requête Keycloak par JWT et limiter les refresh storms lors de rotation de clés. Le circuit breaker protège une dépendance défaillante.",
     "example": "Mettre en cache des informations d'autorisation selon la configuration.",
-    "limit": "Fail closed pour clé inconnue quand le refresh est bloqué ; aucune clé périmée après TTL. Révocation d'urgence peut nécessiter purge du cache. Fallback direct sans rate limiting distribué."
+    "limit": "Fail closed pour clé inconnue quand le refresh est bloqué ; aucune clé périmée après TTL. Révocation d'urgence peut nécessiter purge du cache. Fallback direct sans rate limiting distribué.",
+    "story": "J'ai intégré Redis pour accélérer des lectures temporaires, notamment les clés publiques JWKS utilisées pour vérifier les JWT. Le problème était d'éviter de solliciter Keycloak à chaque requête et de limiter les refresh storms lors d'une rotation de clés. J'ai utilisé TTL, cooldown, un verrou de refresh et un Circuit Breaker. En cas de panne Redis, un accès direct au JWKS de confiance est possible. Je ne stocke pas les décisions d'autorisation ni le ledger dans ce cache."
   },
   {
     "group": "infra",
@@ -328,7 +347,8 @@ const nodes: Node[] = [
     ],
     "why": "L'API S3 rend le stockage indépendant des conteneurs et facilite une migration vers un autre fournisseur compatible.",
     "example": "Conserver le CSV original pour analyser ou rejouer un import.",
-    "limit": "Le stockage local mono-instance ne garantit pas la redondance ; contrôler accès et rétention."
+    "limit": "Le stockage local mono-instance ne garantit pas la redondance ; contrôler accès et rétention.",
+    "story": "J'ai intégré RustFS parce que les fichiers CSV des marchands ne doivent pas être stockés dans RabbitMQ ni dépendre du disque d'un conteneur. J'ai utilisé l'API S3 et Flysystem pour conserver l'objet original et permettre à un worker de le relire avec sa clé. PostgreSQL conserve les informations du job et RabbitMQ transporte seulement son UUID. Cela permet de reprendre l'import après une panne et de changer plus facilement de stockage compatible S3. Le stockage local ne garantit pas la redondance."
   },
   {
     "group": "infra",
@@ -343,7 +363,8 @@ const nodes: Node[] = [
     ],
     "why": "Le stockage colonnaire réduit le coût des scans analytiques et agrégations par période.",
     "example": "Compter les événements par type et par jour sur un grand volume.",
-    "limit": "Dédupliquer les événements ; ne pas utiliser l'entrepôt comme source de vérité du budget."
+    "limit": "Dédupliquer les événements ; ne pas utiliser l'entrepôt comme source de vérité du budget.",
+    "story": "J'ai ajouté ClickHouse parce que les analyses de nombreux clics et événements ne doivent pas ralentir les transactions financières. J'ai utilisé un entrepôt OLAP colonnaire et des insertions par lots depuis les Outbox existantes. Pour gérer les doublons après un crash, j'ai utilisé ReplacingMergeTree avec event_id et FINAL pour les agrégations exactes. ClickHouse est optionnel et ne remplace jamais le ledger PostgreSQL."
   },
   {
     "group": "infra",
@@ -358,7 +379,8 @@ const nodes: Node[] = [
     ],
     "why": "L'index inversé accélère la recherche textuelle et les facettes ; un index séparé évite de charger la base transactionnelle.",
     "example": "Filtrer des offres par marchand et prix avec tolérance aux fautes.",
-    "limit": "Un shard, zéro réplica en local ; rebuild manuel --requeue-all après perte de données. Le test de panne du shadow a confirmé la reprise, pas une HA de production."
+    "limit": "Un shard, zéro réplica en local ; rebuild manuel --requeue-all après perte de données. Le test de panne du shadow a confirmé la reprise, pas une HA de production.",
+    "story": "J'ai intégré Elasticsearch pour offrir une recherche plus riche que de simples filtres SQL : recherche floue, EAN, facettes et comparaison. J'ai isolé les index du backend historique, de Search et du shadow. Le problème était de ne pas perdre de mise à jour si Elasticsearch tombait : j'ai ajouté un backlog SQL et external_gte pour la synchronisation versionnée. La reprise après panne a été documentée sur le shadow. L'index est une projection reconstruisible et éventuellement cohérente."
   },
   {
     "group": "infra",
@@ -374,7 +396,8 @@ const nodes: Node[] = [
     ],
     "why": "SSE est adapté aux notifications unidirectionnelles serveur vers navigateur ; JWT limite les abonnements.",
     "example": "Recevoir un signal de mise à jour et relancer une requête de reporting.",
-    "limit": "Prévoir reconnexion, expiration du jeton et fallback polling."
+    "limit": "Prévoir reconnexion, expiration du jeton et fallback polling.",
+    "story": "J'ai intégré Mercure pour actualiser les dashboards sans interroger les API en permanence. J'ai utilisé SSE et des topics privés avec JWT, puis des signaux de rafraîchissement publiés après commit. Le problème était de conserver l'isolation tenant et de pouvoir continuer même si la connexion temps réel tombe. J'ai donc conservé le polling comme fallback. Les événements servent à recharger les données autorisées, pas à exposer des données privées dans le signal."
   },
   {
     "group": "observability",
@@ -391,7 +414,8 @@ const nodes: Node[] = [
     ],
     "why": "Prometheus collecte les métriques, Grafana les visualise, Loki centralise les logs, Tempo stocke les traces et OpenTelemetry standardise l'instrumentation.",
     "example": "Suivre une requête lente du gateway au backend et corréler les erreurs.",
-    "limit": "Ne pas journaliser de secrets ; mesurer avant de revendiquer une disponibilité ou capacité."
+    "limit": "Ne pas journaliser de secrets ; mesurer avant de revendiquer une disponibilité ou capacité.",
+    "story": "J'ai ajouté l'observabilité pour comprendre les erreurs, la latence et le retard des projections. Prometheus collecte les métriques, Grafana affiche les dashboards, Loki centralise les logs et Tempo stocke les traces. OpenTelemetry standardise l'export des signaux. J'ai ajouté des histogrammes de durée HTTP et des jauges Search ; les métriques et Grafana ont été vérifiés localement. La propagation distribuée complète et OTLP restent à confirmer."
   },
   {
     "group": "business",
@@ -410,7 +434,8 @@ const nodes: Node[] = [
       "feed",
       "search",
       "postgres"
-    ]
+    ],
+    "story": "J'ai commencé par un backend Symfony modulaire pour maîtriser la complexité et valider les règles métier. Ensuite j'ai choisi Strangler Fig pour extraire les contextes progressivement. Le problème était de protéger les écritures lors du transfert de responsabilité : j'ai ajouté un Write Fence transactionnel avec FOR SHARE et un mode paused. Le test local a bloqué l'import puis autorisé la reprise en mode legacy. Le backend reste la source de vérité tant que les gates de bascule ne sont pas validées."
   },
   {
     "group": "business",
@@ -428,7 +453,8 @@ const nodes: Node[] = [
       "rabbitmq",
       "elastic",
       "postgres"
-    ]
+    ],
+    "story": "J'ai créé Search Shadow pour tester les événements du Catalog extrait sans toucher aux offres publiques. J'ai réutilisé l'image Search mais séparé PostgreSQL, la queue RabbitMQ et l'alias Elasticsearch. Le problème était de vérifier le replay des événements dupliqués et désordonnés ; l'Inbox et la vérification monotone des versions empêchent les anciennes offres d'écraser les nouvelles. Quatre événements et trois documents ont été vérifiés, puis quatre doublons rejoués sans nouvelle indexation. La reprise du backlog après panne Elasticsearch a également été documentée."
   },
   {
     "group": "infra",
@@ -447,7 +473,8 @@ const nodes: Node[] = [
       "rustfs",
       "catalog",
       "keycloak"
-    ]
+    ],
+    "story": "J'ai séparé le Feed Shadow Worker de l'API parce que la validation d'un catalogue et les appels Catalog ne doivent pas bloquer l'upload. J'ai utilisé Symfony Messenger et RabbitMQ pour recevoir le job, RustFS pour relire le fichier et PostgreSQL pour verrouiller son état. En cas de problème technique, les retries sont exponentiels puis le message rejoint le failed transport. Un job terminal ne produit pas de nouveaux effets. Le worker appelle Catalog via OAuth2 et une Idempotency-Key stable."
   },
   {
     "group": "infra",
@@ -465,7 +492,8 @@ const nodes: Node[] = [
       "rabbitmq",
       "elastic",
       "postgres"
-    ]
+    ],
+    "story": "J'ai séparé le Search Worker du runtime HTTP pour pouvoir traiter les événements et l'indexation indépendamment des requêtes utilisateurs. J'ai utilisé ext-amqp, une Transactional Inbox et ACK après commit. Le problème était de gérer les erreurs et les doublons : j'ai ajouté trois retries, une dead queue et un backlog SQL pour Elasticsearch. La projection reste persistante même si l'index est momentanément indisponible."
   },
   {
     "group": "infra",
@@ -481,7 +509,8 @@ const nodes: Node[] = [
     "links": [
       "search",
       "catalog"
-    ]
+    ],
+    "story": "J'ai créé Affiliate Core pour partager des éléments techniques entre services sans partager les entités métier. Le problème était d'éviter de dupliquer la validation des identifiants d'événements tout en gardant les domaines indépendants. J'ai utilisé une bibliothèque Composer locale et EventIdentifier. Ce package reste limité : ce n'est pas un microservice réseau ni un bundle Symfony complet."
   },
   {
     "group": "infra",
@@ -497,7 +526,27 @@ const nodes: Node[] = [
     "links": [
       "search",
       "observability"
-    ]
+    ],
+    "story": "J'ai ajouté CI/CD pour vérifier indépendamment le service Search et préparer son déploiement. J'ai utilisé GitHub Actions, PHPUnit, PHPStan et PHP CS Fixer pour la qualité, OpenAPI et Swagger pour les contrats, Kubernetes avec Deployment, ClusterIP et HPA pour le socle de déploiement, et k6 pour mesurer la latence. J'ai corrigé les métadonnées Composer et l'attente de readiness Nuxt malgré des resets. Le dry-run Kubernetes et 180 requêtes de benchmark ont réussi ; le cluster réel et la CI finale restent à confirmer."
+  },
+  {
+    "group": "infra",
+    "id": "feed-dispatcher",
+    "name": "Feed Dispatcher",
+    "status": "Profil optionnel ; implémenté",
+    "role": "Publication automatique des jobs durables.",
+    "flow": "Boucle CLI app:feed:dispatch toutes les 5 secondes. Réclame les jobs SQL puis les publie dans RabbitMQ avec confirmation.",
+    "stack": "PHP, Symfony Console, PostgreSQL, RabbitMQ",
+    "why": "Séparer la réception du fichier de la publication et récupérer les jobs non dispatchés.",
+    "example": "Un job en attente est publié au prochain cycle.",
+    "limit": "FEED_PRODUCTION_ENABLED reste à 0 par défaut ; ne pas activer avant cutover.",
+    "links": [
+      "feed",
+      "postgres",
+      "rabbitmq",
+      "feed-worker"
+    ],
+    "story": "J'ai ajouté le Feed Dispatcher parce que la publication manuelle des jobs SQL obligeait l'opérateur à lancer une commande. J'ai réutilisé app:feed:dispatch dans une boucle toutes les cinq secondes, avec SKIP LOCKED et Publisher Confirms pour publier les tâches en attente dans RabbitMQ. Le problème de crash entre publication et marquage SQL reste géré par l'idempotence du worker. Ce profil est optionnel et le flux de production demeure désactivé."
   }
 ]
 const groups = [{"id":"edge","title":"Accès et identité"},{"id":"business","title":"Domaines métier (Bounded Contexts)"},{"id":"bus","title":"Intégration asynchrone"},{"id":"infra","title":"Données et infrastructure"},{"id":"observability","title":"Observabilité"}]
@@ -972,6 +1021,46 @@ const edges: Edge[] = [
     "how": "Cache de clés publiques pour validation locale.",
     "data": "TTL et verrou de refresh.",
     "why": "Limiter la charge Keycloak."
+  },
+  {
+    "id": 47,
+    "from": "feed-dispatcher",
+    "to": "postgres",
+    "protocol": "SQL / SKIP LOCKED",
+    "status": "Implémenté",
+    "how": "Réclame les jobs queued non dispatchés par lots.",
+    "data": "UUID et état du job.",
+    "why": "Éviter la concurrence entre dispatchers."
+  },
+  {
+    "id": 48,
+    "from": "feed-dispatcher",
+    "to": "rabbitmq",
+    "protocol": "AMQP / confirms",
+    "status": "Implémenté",
+    "how": "Publie le job puis marque dispatched_at ; boucle toutes les 5 secondes.",
+    "data": "UUID du job.",
+    "why": "La fenêtre crash peut produire un doublon, neutralisé par le handler."
+  },
+  {
+    "id": 49,
+    "from": "feed",
+    "to": "legacy",
+    "protocol": "HTTP interne / autorisation",
+    "status": "Préparation ; gate fermée",
+    "how": "Le backend historique valide JWT, marchand, scope et binding tenant pour les nouvelles API Feed.",
+    "data": "Identité et permission feeds:read/write.",
+    "why": "Éviter de faire confiance à un marchand fourni dans le corps."
+  },
+  {
+    "id": 50,
+    "from": "feed-worker",
+    "to": "catalog",
+    "protocol": "REST / OAuth2 production-batch",
+    "status": "Préparation ; gate fermée",
+    "how": "L'endpoint interne production-batch vérifie le client machine épinglé et utilise le marchand du job persisté. Les gates Feed et Catalog restent fermées.",
+    "data": "JWT, tenant du job, lot normalisé et clé d'idempotence.",
+    "why": "Préparer le flux réel sans transférer prématurément l'autorité."
   }
 ]
 const evidence = [
@@ -1066,6 +1155,746 @@ const evidence = [
     "source": "docs/microservices/search-operations.md"
   }
 ]
+
+type Term = { term: string; version: string; definition: string; source: string }
+const glossary: Term[] = [
+  {
+    "term": "PHP",
+    "version": "8.4 (image et contrainte ^8.4)",
+    "definition": "Langage serveur utilisé pour les API et les workers Symfony.",
+    "source": "Dockerfile, composer.json"
+  },
+  {
+    "term": "Symfony",
+    "version": "7.4.*",
+    "definition": "Framework PHP qui structure les contrôleurs, services, commandes et dépendances.",
+    "source": "composer.json et services/*/composer.json"
+  },
+  {
+    "term": "Symfony Console",
+    "version": "7.4.*",
+    "definition": "Composant qui exécute les commandes CLI de migration, dispatch et traitement.",
+    "source": "composer.json"
+  },
+  {
+    "term": "Symfony Messenger",
+    "version": "7.4.*",
+    "definition": "Bus de messages Symfony et transport asynchrone utilisé pour Feed.",
+    "source": "services/feed-import-service/composer.json"
+  },
+  {
+    "term": "Doctrine DBAL",
+    "version": "^4.3",
+    "definition": "Couche d'accès SQL avec transactions et requêtes paramétrées, sans imposer un ORM.",
+    "source": "services/*/composer.json"
+  },
+  {
+    "term": "DoctrineBundle",
+    "version": "^2.18",
+    "definition": "Intègre Doctrine à la configuration et au conteneur de Symfony.",
+    "source": "services/*/composer.json"
+  },
+  {
+    "term": "Nuxt",
+    "version": "^4.0.0",
+    "definition": "Framework Vue avec rendu serveur et routes serveur pour le BFF.",
+    "source": "frontend/package.json"
+  },
+  {
+    "term": "Vue",
+    "version": "^3.5.0",
+    "definition": "Framework réactif de composants d'interface.",
+    "source": "frontend/package.json"
+  },
+  {
+    "term": "Vuetify",
+    "version": "^3.8.0",
+    "definition": "Bibliothèque de composants Vue, utilisée aussi pour les modals et le thème.",
+    "source": "frontend/package.json"
+  },
+  {
+    "term": "Traefik",
+    "version": "v3.3",
+    "definition": "Reverse proxy et gateway qui dirige les requêtes vers les backends configurés.",
+    "source": "compose.yaml"
+  },
+  {
+    "term": "Keycloak",
+    "version": "26.3.5",
+    "definition": "Serveur d'identité qui émet les jetons et gère les clients, rôles et scopes.",
+    "source": "compose.yaml"
+  },
+  {
+    "term": "PostgreSQL",
+    "version": "16-alpine",
+    "definition": "Base relationnelle transactionnelle utilisée pour données, projections et ledger.",
+    "source": "compose.yaml"
+  },
+  {
+    "term": "RabbitMQ",
+    "version": "4-alpine",
+    "definition": "Broker AMQP qui distribue les messages via exchanges et queues.",
+    "source": "compose.yaml"
+  },
+  {
+    "term": "Redis",
+    "version": "7-alpine",
+    "definition": "Stockage clé-valeur en mémoire utilisé notamment pour le cache JWKS.",
+    "source": "compose.yaml"
+  },
+  {
+    "term": "RustFS",
+    "version": "1.0.0-beta.9 (image par défaut)",
+    "definition": "Stockage d'objets compatible S3 pour conserver les fichiers indépendamment des conteneurs.",
+    "source": "compose.yaml"
+  },
+  {
+    "term": "Flysystem",
+    "version": "^3.0 (adaptateur AWS S3 v3)",
+    "definition": "Abstraction PHP de stockage de fichiers, permettant de changer de backend compatible.",
+    "source": "services/feed-import-service/composer.json"
+  },
+  {
+    "term": "Elasticsearch",
+    "version": "8.17.5",
+    "definition": "Moteur de recherche et indexation de documents avec filtres, facettes et recherche floue.",
+    "source": "compose.yaml"
+  },
+  {
+    "term": "ClickHouse",
+    "version": "25.8 (image par défaut)",
+    "definition": "Base analytique colonnaire pour agrégations sur de gros volumes.",
+    "source": "compose.yaml"
+  },
+  {
+    "term": "Mercure",
+    "version": "v0.18 (image par défaut)",
+    "definition": "Hub de notifications serveur-vers-client basé sur SSE.",
+    "source": "compose.yaml"
+  },
+  {
+    "term": "Temporal",
+    "version": "1.4.1 (image CLI/dev par défaut) ; SDK Go v1.33.0",
+    "definition": "Moteur d'orchestration durable qui conserve l'état et relance les activités.",
+    "source": "compose.yaml, workflow-worker/go.mod"
+  },
+  {
+    "term": "Go",
+    "version": "1.23.0 (directive go.mod)",
+    "definition": "Langage compilé utilisé pour le worker Temporal.",
+    "source": "workflow-worker/go.mod"
+  },
+  {
+    "term": "RoadRunner",
+    "version": "2025.1.5",
+    "definition": "Serveur applicatif maintenant des processus PHP persistants ; ici le kernel est recréé par requête.",
+    "source": "services/search-service/Dockerfile"
+  },
+  {
+    "term": "Prometheus",
+    "version": "v3.1.0",
+    "definition": "Collecteur et base de métriques temporelles.",
+    "source": "compose.yaml"
+  },
+  {
+    "term": "Grafana",
+    "version": "11.5.2",
+    "definition": "Interface de visualisation des métriques et autres signaux.",
+    "source": "compose.yaml"
+  },
+  {
+    "term": "Loki",
+    "version": "3.4.2",
+    "definition": "Système de centralisation et recherche de logs.",
+    "source": "compose.yaml"
+  },
+  {
+    "term": "Tempo",
+    "version": "2.7.2",
+    "definition": "Backend de stockage des traces distribuées.",
+    "source": "compose.yaml"
+  },
+  {
+    "term": "OpenTelemetry",
+    "version": "Collector contrib 0.120.0",
+    "definition": "Standard d'instrumentation et transport de métriques, logs et traces.",
+    "source": "compose.yaml"
+  },
+  {
+    "term": "Composer",
+    "version": "2 (image)",
+    "definition": "Gestionnaire de dépendances PHP et autoload.",
+    "source": "Dockerfile"
+  },
+  {
+    "term": "PHPUnit",
+    "version": "^12.0",
+    "definition": "Framework de tests PHP.",
+    "source": "services/search-service/composer.json"
+  },
+  {
+    "term": "PHPStan",
+    "version": "^2.1",
+    "definition": "Analyse statique PHP sans exécuter le programme.",
+    "source": "services/search-service/composer.json"
+  },
+  {
+    "term": "PHP CS Fixer",
+    "version": "^3.90",
+    "definition": "Vérifie et corrige les conventions de style PHP.",
+    "source": "services/search-service/composer.json"
+  },
+  {
+    "term": "Swagger",
+    "version": "UI v5.18.2",
+    "definition": "Interface interactive pour consulter un contrat OpenAPI.",
+    "source": "compose.microservices.yaml"
+  },
+  {
+    "term": "k6",
+    "version": "0.57.0 (benchmark documenté)",
+    "definition": "Outil de tests de charge qui mesure latence, débit et erreurs.",
+    "source": "docs/microservices/search-benchmark.md"
+  },
+  {
+    "term": "Kubernetes",
+    "version": "Version du cluster non vérifiée",
+    "definition": "Orchestrateur de conteneurs avec déploiements, services et autoscaling.",
+    "source": "infra/k8s/search.yaml"
+  },
+  {
+    "term": "GitHub Actions",
+    "version": "Pas de version globale",
+    "definition": "Service de CI/CD exécutant les workflows de qualité et de build.",
+    "source": ".github/workflows/"
+  },
+  {
+    "term": "BFF",
+    "version": "Concept architectural",
+    "definition": "Backend for Frontend : serveur adapté aux besoins du client, qui relaie les appels et gère la session.",
+    "source": "frontend/server/"
+  },
+  {
+    "term": "Strangler Fig",
+    "version": "Design pattern",
+    "definition": "Extraction progressive d'un système historique par routage contrôlé et transfert de propriété.",
+    "source": "docs/microservices/migration-plan.md"
+  },
+  {
+    "term": "CQRS",
+    "version": "Design pattern",
+    "definition": "Séparation des commandes d'écriture et des modèles de lecture ; n'impose pas Event Sourcing.",
+    "source": "docs/event-sourcing.md"
+  },
+  {
+    "term": "Event Sourcing",
+    "version": "Design pattern",
+    "definition": "Stockage d'événements métier comme historique faisant autorité pour reconstruire un agrégat.",
+    "source": "docs/event-sourcing.md"
+  },
+  {
+    "term": "Transactional Outbox",
+    "version": "Design pattern",
+    "definition": "Persister l'événement dans la même transaction que les données métier, puis le publier séparément.",
+    "source": "docs/event-sourcing.md"
+  },
+  {
+    "term": "Transactional Inbox",
+    "version": "Design pattern",
+    "definition": "Enregistrer l'identifiant consommé dans la transaction de projection pour neutraliser les doublons.",
+    "source": "docs/microservices/search-live.md"
+  },
+  {
+    "term": "Outbox",
+    "version": "Design pattern",
+    "definition": "Table durable des événements à publier après commit.",
+    "source": "docs/event-sourcing.md"
+  },
+  {
+    "term": "Inbox",
+    "version": "Design pattern",
+    "definition": "Registre d'identifiants d'événements déjà consommés.",
+    "source": "docs/microservices/search-live.md"
+  },
+  {
+    "term": "Idempotency-Key",
+    "version": "Contrat HTTP du projet",
+    "definition": "Identifiant stable de requête ; un retry identique retourne le reçu existant sans dupliquer les effets.",
+    "source": "docs/microservices/catalog-production-import.md"
+  },
+  {
+    "term": "SHA-256",
+    "version": "Standard cryptographique",
+    "definition": "Fonction de hachage qui permet ici de comparer le corps exact d'une requête ; ce n'est pas un chiffrement.",
+    "source": "docs/microservices/catalog-production-import.md"
+  },
+  {
+    "term": "SKIP LOCKED",
+    "version": "Fonction SQL PostgreSQL 16",
+    "definition": "Ignore les lignes verrouillées par un autre dispatcher pour répartir les jobs concurrents.",
+    "source": "docs/microservices/feed-messenger.md"
+  },
+  {
+    "term": "FOR SHARE",
+    "version": "Fonction SQL PostgreSQL 16",
+    "definition": "Verrou partagé qui empêche la modification du contrôle de propriété avant la fin des transactions gardées.",
+    "source": "docs/microservices/catalog-write-fence.md"
+  },
+  {
+    "term": "Write Fence",
+    "version": "Mécanisme applicatif",
+    "definition": "Barrière transactionnelle qui bloque les écritures lors du transfert d'autorité ; ici pas une révocation SQL globale.",
+    "source": "docs/microservices/catalog-write-fence.md"
+  },
+  {
+    "term": "repeatable-read",
+    "version": "Niveau d'isolation PostgreSQL",
+    "definition": "Lecture d'un snapshot transactionnel cohérent malgré des modifications concurrentes.",
+    "source": "docs/microservices/catalog-backfill.md"
+  },
+  {
+    "term": "COPY",
+    "version": "Commande PostgreSQL",
+    "definition": "Transfert efficace de lignes vers ou depuis PostgreSQL.",
+    "source": "docs/microservices/catalog-backfill.md"
+  },
+  {
+    "term": "parity checks",
+    "version": "Mécanisme de validation",
+    "definition": "Comparaison des données anciennes et nouvelles pour détecter les écarts avant une bascule.",
+    "source": "docs/microservices/migration-plan.md"
+  },
+  {
+    "term": "OAuth2 Client Credentials",
+    "version": "OAuth 2.0",
+    "definition": "Flux de machine à machine dans lequel un client confidentiel obtient un access token sans utilisateur.",
+    "source": "docs/microservices/feed-oauth.md"
+  },
+  {
+    "term": "OAuth2",
+    "version": "OAuth 2.0",
+    "definition": "Cadre de délégation d'accès par jetons et scopes.",
+    "source": "docs/microservices/feed-oauth.md"
+  },
+  {
+    "term": "OIDC",
+    "version": "OpenID Connect 1.0",
+    "definition": "Couche d'identité sur OAuth 2.0, utilisée pour connecter les utilisateurs.",
+    "source": "docs/frontend-oidc.md"
+  },
+  {
+    "term": "JWT",
+    "version": "RFC 7519 ; firebase/php-jwt ^7.2.2",
+    "definition": "Jeton contenant des claims ; la signature, les dates, issuer et audience doivent être vérifiés.",
+    "source": "services/catalog-service/composer.json"
+  },
+  {
+    "term": "JWKS",
+    "version": "RFC 7517",
+    "definition": "Ensemble de clés publiques pour vérifier les signatures des JWT.",
+    "source": "docs/jwks-resilience.md"
+  },
+  {
+    "term": "scope",
+    "version": "Concept OAuth2",
+    "definition": "Permission demandée et vérifiée pour limiter les opérations autorisées.",
+    "source": "docs/microservices/catalog-write-security.md"
+  },
+  {
+    "term": "subject",
+    "version": "Claim JWT sub",
+    "definition": "Identifiant du sujet authentifié, épinglé pour le client machine Feed.",
+    "source": "docs/microservices/feed-oauth.md"
+  },
+  {
+    "term": "azp",
+    "version": "Claim de partie autorisée",
+    "definition": "Identifie le client autorisé ; vérifié ici avec le subject, rôle et scope.",
+    "source": "docs/microservices/feed-oauth.md"
+  },
+  {
+    "term": "tenant",
+    "version": "Concept multi-tenant",
+    "definition": "Périmètre de données d'un marchand ou publisher ; l'identité ne doit pas être prise dans un corps non fiable.",
+    "source": "docs/microservices/catalog-write-security.md"
+  },
+  {
+    "term": "Circuit Breaker",
+    "version": "Design pattern",
+    "definition": "Interrompt temporairement les appels à une dépendance défaillante puis autorise une tentative de reprise.",
+    "source": "docs/jwks-resilience.md"
+  },
+  {
+    "term": "TTL",
+    "version": "Time To Live",
+    "definition": "Durée de validité d'une donnée ou d'un cache ; JWKS 300 secondes dans le projet.",
+    "source": "docs/jwks-resilience.md"
+  },
+  {
+    "term": "cooldown",
+    "version": "Mécanisme de limitation",
+    "definition": "Délai minimal entre tentatives de refresh JWKS, ici cinq secondes.",
+    "source": "docs/jwks-resilience.md"
+  },
+  {
+    "term": "Publisher Confirms",
+    "version": "Mécanisme RabbitMQ",
+    "definition": "Confirmation du broker après publication ; ne garantit pas le traitement par un consommateur.",
+    "source": "docs/microservices/feed-messenger.md"
+  },
+  {
+    "term": "ACK",
+    "version": "Acquittement AMQP",
+    "definition": "Confirme au broker le traitement ; envoyé après commit pour éviter de perdre une mise à jour.",
+    "source": "docs/microservices/search-live.md"
+  },
+  {
+    "term": "AMQP",
+    "version": "Protocole de messagerie",
+    "definition": "Protocole utilisé par RabbitMQ pour publier et consommer des messages.",
+    "source": "docs/microservices/search-live.md"
+  },
+  {
+    "term": "DLQ",
+    "version": "Dead Letter Queue",
+    "definition": "File isolant les messages rejetés ou ayant épuisé leurs tentatives.",
+    "source": "docs/microservices/search-live.md"
+  },
+  {
+    "term": "dead queue",
+    "version": "Dead Letter Queue",
+    "definition": "File d'échec pour investigation et éventuelle reprise.",
+    "source": "docs/microservices/search-live.md"
+  },
+  {
+    "term": "failed transport",
+    "version": "Mécanisme Symfony Messenger 7.4",
+    "definition": "Transport qui conserve les messages ayant épuisé leurs retries.",
+    "source": "docs/microservices/feed-messenger.md"
+  },
+  {
+    "term": "backoff",
+    "version": "Mécanisme de retry",
+    "definition": "Délai croissant entre tentatives afin de ne pas saturer une dépendance en panne.",
+    "source": "docs/microservices/feed-messenger.md"
+  },
+  {
+    "term": "retry",
+    "version": "Mécanisme de reprise",
+    "definition": "Nouvelle tentative après un échec temporaire, avec limites et idempotence.",
+    "source": "docs/microservices/feed-messenger.md"
+  },
+  {
+    "term": "retries",
+    "version": "Mécanisme de reprise",
+    "definition": "Tentatives répétées et bornées après une erreur temporaire.",
+    "source": "docs/microservices/feed-messenger.md"
+  },
+  {
+    "term": "at-least-once",
+    "version": "Garantie de livraison",
+    "definition": "Un message peut être livré plusieurs fois ; le consommateur doit être idempotent.",
+    "source": "docs/event-sourcing.md"
+  },
+  {
+    "term": "exactly-once",
+    "version": "Garantie de livraison",
+    "definition": "Traitement unique de bout en bout ; non revendiqué par ce projet.",
+    "source": "docs/event-sourcing.md"
+  },
+  {
+    "term": "idempotence",
+    "version": "Propriété applicative",
+    "definition": "Répéter la même opération ne produit pas de nouvel effet métier.",
+    "source": "docs/event-sourcing.md"
+  },
+  {
+    "term": "idempotent",
+    "version": "Propriété applicative",
+    "definition": "Une opération répétée conserve le même effet métier.",
+    "source": "docs/event-sourcing.md"
+  },
+  {
+    "term": "ACID",
+    "version": "Propriétés transactionnelles",
+    "definition": "Atomicité, cohérence, isolation et durabilité des transactions.",
+    "source": "docs/event-sourcing.md"
+  },
+  {
+    "term": "JSONB",
+    "version": "Type PostgreSQL",
+    "definition": "Stockage de documents JSON sous une forme binaire interrogeable.",
+    "source": "docs/event-sourcing.md"
+  },
+  {
+    "term": "SQL",
+    "version": "Langage de requête",
+    "definition": "Langage de consultation et modification des bases relationnelles.",
+    "source": "composer.json"
+  },
+  {
+    "term": "S3",
+    "version": "API de stockage d'objets",
+    "definition": "Interface pour accéder aux objets par bucket et clé.",
+    "source": "compose.yaml"
+  },
+  {
+    "term": "SSE",
+    "version": "Server-Sent Events",
+    "definition": "Flux HTTP unidirectionnel du serveur vers le navigateur.",
+    "source": "docs/realtime-warehouse.md"
+  },
+  {
+    "term": "HTTP",
+    "version": "Protocole web",
+    "definition": "Transport de requêtes et réponses pour les API et intégrations.",
+    "source": "docs/api.md"
+  },
+  {
+    "term": "REST",
+    "version": "Style architectural",
+    "definition": "Interfaces orientées ressources utilisant les méthodes HTTP et leurs statuts.",
+    "source": "docs/api.md"
+  },
+  {
+    "term": "OpenAPI",
+    "version": "Version exacte du document non vérifiée",
+    "definition": "Contrat lisible par machine décrivant endpoints, paramètres, réponses et sécurité.",
+    "source": "services/search-service/docs/openapi.yaml"
+  },
+  {
+    "term": "external_gte",
+    "version": "Versioning Elasticsearch 8.17.5",
+    "definition": "Accepte une version externe supérieure ou égale à la version indexée, utile pour retry.",
+    "source": "docs/microservices/search-elasticsearch.md"
+  },
+  {
+    "term": "backlog",
+    "version": "Mécanisme de persistance",
+    "definition": "Liste durable des documents restant à indexer, indépendante de la réussite immédiate d'Elasticsearch.",
+    "source": "docs/microservices/search-elasticsearch.md"
+  },
+  {
+    "term": "projection",
+    "version": "Concept CQRS",
+    "definition": "Modèle de lecture dérivé des événements et pouvant être reconstruit.",
+    "source": "docs/event-sourcing.md"
+  },
+  {
+    "term": "replay",
+    "version": "Mécanisme événementiel",
+    "definition": "Rejouer les événements retenus pour reconstruire ou vérifier une projection.",
+    "source": "docs/microservices/search-live.md"
+  },
+  {
+    "term": "shadow",
+    "version": "Stratégie de migration",
+    "definition": "Déploiement isolé servant à tester sans transférer l'autorité de production.",
+    "source": "docs/microservices/migration-plan.md"
+  },
+  {
+    "term": "rollback",
+    "version": "Stratégie de migration",
+    "definition": "Retour contrôlé à l'ancien chemin ; après transfert d'écritures, une réconciliation peut être nécessaire.",
+    "source": "docs/microservices/migration-plan.md"
+  },
+  {
+    "term": "HPA",
+    "version": "Kubernetes Horizontal Pod Autoscaler",
+    "definition": "Ajuste les réplicas selon des métriques ; le manifeste Search prévoit 1 à 3.",
+    "source": "infra/k8s/search.yaml"
+  },
+  {
+    "term": "Deployment",
+    "version": "Objet Kubernetes",
+    "definition": "Déclare un ensemble de pods et leur stratégie de mise à jour.",
+    "source": "infra/k8s/search.yaml"
+  },
+  {
+    "term": "ClusterIP",
+    "version": "Type de Service Kubernetes",
+    "definition": "Adresse stable interne permettant d'atteindre les pods.",
+    "source": "infra/k8s/search.yaml"
+  },
+  {
+    "term": "CI/CD",
+    "version": "Pratique d'ingénierie",
+    "definition": "Automatisation de l'intégration, des contrôles et de la livraison.",
+    "source": ".github/workflows/"
+  },
+  {
+    "term": "HMAC-SHA256",
+    "version": "Standard cryptographique",
+    "definition": "Signature symétrique d'un message avec un secret, utilisée pour les webhooks.",
+    "source": "docs/webhooks.md"
+  },
+  {
+    "term": "ReplacingMergeTree",
+    "version": "Moteur ClickHouse 25.8",
+    "definition": "Moteur colonnaire permettant la consolidation de lignes portant une même clé.",
+    "source": "docs/realtime-warehouse.md"
+  },
+  {
+    "term": "FINAL",
+    "version": "Clause ClickHouse",
+    "definition": "Applique la consolidation logique à la lecture pour dédupliquer les résultats.",
+    "source": "docs/realtime-warehouse.md"
+  },
+  {
+    "term": "OLAP",
+    "version": "Online Analytical Processing",
+    "definition": "Analyses et agrégations sur des volumes importants, distinctes des transactions.",
+    "source": "docs/realtime-warehouse.md"
+  },
+  {
+    "term": "CPC",
+    "version": "Cost per Click",
+    "definition": "Modèle de rémunération au clic valide.",
+    "source": "docs/business-domain.md"
+  },
+  {
+    "term": "CPA",
+    "version": "Cost per Action",
+    "definition": "Rémunération liée à une action définie ; cible dans ce projet.",
+    "source": "docs/microservices/architecture.md"
+  },
+  {
+    "term": "CPS",
+    "version": "Cost per Sale",
+    "definition": "Rémunération liée à une vente ; cible dans ce projet.",
+    "source": "docs/microservices/architecture.md"
+  },
+  {
+    "term": "CPL",
+    "version": "Cost per Lead",
+    "definition": "Rémunération liée à un contact qualifié ; cible dans ce projet.",
+    "source": "docs/microservices/architecture.md"
+  },
+  {
+    "term": "polling",
+    "version": "Technique d'intégration",
+    "definition": "Interroger périodiquement une API pour obtenir les changements.",
+    "source": "docs/realtime-warehouse.md"
+  },
+  {
+    "term": "HA",
+    "version": "High Availability",
+    "definition": "Capacité à maintenir le service malgré certaines pannes ; non démontrée par les conteneurs locaux.",
+    "source": "docs/architecture.md"
+  },
+  {
+    "term": "OTLP",
+    "version": "OpenTelemetry Protocol",
+    "definition": "Protocole d'export des signaux de télémétrie.",
+    "source": "docs/microservices/search-operations.md"
+  },
+  {
+    "term": "P95",
+    "version": "Statistique de latence",
+    "definition": "95 % des observations sont inférieures ou égales à cette valeur.",
+    "source": "docs/microservices/search-benchmark.md"
+  },
+  {
+    "term": "XLSX",
+    "version": "phpoffice/phpspreadsheet ^5.0",
+    "definition": "Format de classeur utilisé pour les exports.",
+    "source": "composer.json"
+  },
+  {
+    "term": "PDF",
+    "version": "dompdf/dompdf ^3.1",
+    "definition": "Format de document utilisé pour les exports.",
+    "source": "composer.json"
+  },
+  {
+    "term": "EventIdentifier",
+    "version": "Package affiliate-flow/core @dev",
+    "definition": "Utilitaire partagé de validation des identifiants d'événements.",
+    "source": "packages/affiliate-core-bundle/src/EventIdentifier.php"
+  },
+  {
+    "term": "OAuth",
+    "version": "OAuth 2.0",
+    "definition": "Mode d'authentification machine avec jeton dans le projet.",
+    "source": "docs/microservices/feed-oauth.md"
+  },
+  {
+    "term": "UUID",
+    "version": "Identifiant universel",
+    "definition": "Identifiant utilisé pour les jobs et événements et leur déduplication.",
+    "source": "docs/microservices/catalog-production-import.md"
+  },
+  {
+    "term": "HTTP 401",
+    "version": "Statut HTTP",
+    "definition": "Authentification absente ou invalide ; le client Feed OAuth renouvelle une fois le token.",
+    "source": "docs/microservices/feed-oauth.md"
+  },
+  {
+    "term": "HTTP 409",
+    "version": "Statut HTTP",
+    "definition": "Conflit, par exemple même clé d'idempotence avec un contenu différent.",
+    "source": "docs/microservices/catalog-production-import.md"
+  },
+  {
+    "term": "HTTP 503",
+    "version": "Statut HTTP",
+    "definition": "Service indisponible ; utilisé notamment lorsque la propriété des écritures est inactive.",
+    "source": "docs/microservices/catalog-production-import.md"
+  }
+]
+const termOpen = ref(false)
+const selectedTerm = ref<Term | null>(null)
+function inspectTerm(term: Term) { selectedTerm.value = term; termOpen.value = true }
+const termPattern = new RegExp('(^|[^\\p{L}\\p{N}_])(' + glossary.map(t=>t.term).sort((a,b)=>b.length-a.length).map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\const selectedEdge = ref<Edge | null>(null)')).join('|') + ')(?=$|[^\\p{L}\\p{N}_])','giu')
+function richText(value: string) {
+  const result: { text: string; term?: Term }[] = []
+  let offset = 0
+  for (const match of value.matchAll(termPattern)) {
+    const start = (match.index ?? 0) + (match[1]?.length ?? 0)
+    const word = match[2] ?? ''
+    if (start > offset) result.push({text:value.slice(offset,start)})
+    const term = glossary.find(t=>t.term.toLowerCase()===word.toLowerCase())
+    result.push(term ? {text:word,term} : {text:word})
+    offset = start + word.length
+  }
+  if(offset<value.length)result.push({text:value.slice(offset)})
+  return result
+}
+function termsFor(node: Node) { return [...new Set(richText(node.story+' '+node.stack+' '+node.flow).flatMap(p=>p.term?[p.term]:[]))] }
+const graphW = 1640
+const nodeW = 222
+const nodeH = 88
+const layoutRows = [
+ { title:'Accès et identité', ids:['frontend','gateway','keycloak'] },
+ { title:'Domaines métier · autorité historique et extraction', ids:['legacy','merchant','publisher','catalog','feed','search'] },
+ { title:'Domaines métier · traitement et revenus', ids:['tracking','fraud','revenue','reporting','webhook','conversion'] },
+ { title:'Intégration asynchrone et workers', ids:['notification','feed-dispatcher','feed-worker','rabbitmq','search-worker','search-shadow'] },
+ { title:'Données et infrastructure', ids:['rustfs','postgres','redis','elastic','clickhouse','temporal'] },
+ { title:'Temps réel, bibliothèque et exploitation', ids:['mercure','core','delivery','observability'] }
+]
+const graphH = layoutRows.length*188+35
+const positions = layoutRows.flatMap((row,ri)=>row.ids.map((id,i)=>({id,x:(graphW-row.ids.length*nodeW-(row.ids.length-1)*38)/2+i*(nodeW+38),y:ri*188+52,row:ri})))
+const graphNodes = positions.flatMap(p=>{const node=nodes.find(n=>n.id===p.id);return node?[{...p,node}]:[]})
+const graphEdges = computed(()=>shownEdges.value.flatMap(edge=>{
+  const a=positions.find(p=>p.id===edge.from),b=positions.find(p=>p.id===edge.to)
+  if(!a||!b)return []
+  const same=a.row===b.row
+  const down=b.y>a.y
+  const ax=same?a.x+(b.x>a.x?nodeW:0):a.x+nodeW/2
+  const ay=same?a.y+nodeH/2:a.y+(down?nodeH:0)
+  const bx=same?b.x+(b.x>a.x?0:nodeW):b.x+nodeW/2
+  const by=same?b.y+nodeH/2:b.y+(down?0:nodeH)
+  const lane=(edge.id%7-3)*6
+  const mid=(ay+by)/2+lane
+  const path=same
+    ? 'M '+ax+' '+ay+' C '+ax+' '+(ay-58-lane)+' '+bx+' '+(by-58-lane)+' '+bx+' '+by
+    : 'M '+ax+' '+ay+' C '+ax+' '+mid+' '+bx+' '+mid+' '+bx+' '+by
+  return [{edge,path,x:(ax+bx)/2,y:same?ay-44-lane*.75:mid}]
+}))
+const highlight = ref('')
+function graphNodeActive(id:string){return !focus.value&&!query.value||shownEdges.value.some(e=>e.from===id||e.to===id)||visible.value.some(n=>n.id===id)&&!!query.value||focus.value===id}
+
 const selectedEdge = ref<Edge | null>(null)
 const edgeOpen = ref(false)
 const focus = ref('')
@@ -1097,19 +1926,31 @@ function scenarioNodes(ids: string[]) { return ids.map(id => nodes.find(n => n.i
       <div class="arch-legend"><v-chip size="small" color="success">Service extrait / activation optionnelle</v-chip><v-chip size="small" color="warning">Service parallèle (shadow)</v-chip><v-chip size="small">Domaine du backend historique</v-chip><v-chip size="small" color="info">Architecture cible</v-chip></div>
     </section>
     <section class="panel arch-map" aria-label="Architecture interactive du système">
-      <template v-for="group in groups" :key="group.id">
-        <div v-if="visible.some(n => n.group === group.id)" class="arch-layer">
-          <div class="arch-label">{{ group.title }}</div>
-          <div :class="['arch-grid', 'arch-'+group.id]">
-            <button v-for="node in visible.filter(n => n.group === group.id)" :key="node.id" type="button" class="arch-node" @click="inspect(node)">
-              <strong>{{ node.name }}</strong><small>{{ node.status }}</small><span>{{ node.stack }}</span>
-            </button>
-          </div>
-          
-        </div>
-      </template>
-      <p v-if="!visible.length">Aucun composant trouvé.</p>
-      <p class="muted small">Les couches représentent des regroupements conceptuels, et non des connexions directes entre tous les composants. Sélectionne un composant ou un scénario pour découvrir les relations spécifiques.</p>
+      <h2>Architecture et communications</h2>
+      <p class="muted">Clique sur un composant pour ouvrir sa présentation ou sur une flèche pour découvrir son protocole. Sélectionne un composant pour isoler ses liaisons. Les flèches en pointillés représentent des relations cibles ou préparées.</p>
+      <v-select v-model="focus" :items="[{title:'Toutes les liaisons',value:''},...nodes.map(n=>({title:n.name,value:n.id}))]" label="Isoler les communications d’un composant" hide-details class="mt-4 mb-4"/>
+      <div class="arch-canvas" tabindex="0" aria-label="Graphe défilable horizontalement">
+        <svg :viewBox="'0 0 '+graphW+' '+graphH" :width="graphW" :height="graphH" class="arch-graph" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="arch-arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="context-stroke"/></marker></defs>
+          <g v-for="(row,i) in layoutRows" :key="row.title"><rect x="12" :y="i*188+10" :width="graphW-24" height="152" rx="14" class="graph-lane"/><text x="32" :y="i*188+35" class="graph-lane-label">{{ row.title }}</text></g>
+          <g v-for="item in graphEdges" :key="item.edge.id" :class="['graph-edge',{'graph-edge-hot':highlight===String(item.edge.id)}]" role="button" tabindex="0" :aria-label="name(item.edge.from)+' vers '+name(item.edge.to)+' : '+item.edge.protocol" @click="inspectEdge(item.edge)" @keydown.enter.prevent="inspectEdge(item.edge)" @keydown.space.prevent="inspectEdge(item.edge)" @mouseenter="highlight=String(item.edge.id)" @mouseleave="highlight=''" @focus="highlight=String(item.edge.id)" @blur="highlight=''">
+            <title>{{ name(item.edge.from) }} → {{ name(item.edge.to) }} · {{ item.edge.protocol }}</title>
+            <path :d="item.path" class="graph-edge-hit"/>
+            <path :d="item.path" class="graph-edge-line" :stroke-dasharray="/cible|préparation/i.test(item.edge.status)?'6 5':undefined" marker-end="url(#arch-arrowhead)"/>
+          </g>
+          <g v-for="p in graphNodes" :key="p.id" :class="['graph-node',{'graph-muted':!graphNodeActive(p.id)}]" role="button" tabindex="0" :aria-label="'Ouvrir '+p.node.name" @click="inspect(p.node)" @keydown.enter.prevent="inspect(p.node)" @keydown.space.prevent="inspect(p.node)">
+            <foreignObject :x="p.x" :y="p.y" :width="nodeW" :height="nodeH"><div xmlns="http://www.w3.org/1999/xhtml" class="graph-node-card"><strong>{{ p.node.name }}</strong><small>{{ p.node.status }}</small></div></foreignObject>
+          </g>
+          <g v-for="item in graphEdges" :key="'label-'+item.edge.id" v-show="!!focus || highlight===String(item.edge.id)" class="graph-edge-label" role="button" tabindex="0" :aria-label="name(item.edge.from)+' vers '+name(item.edge.to)" @click="inspectEdge(item.edge)" @keydown.enter.prevent="inspectEdge(item.edge)" @keydown.space.prevent="inspectEdge(item.edge)">
+            <rect :x="item.x-89" :y="item.y-12" width="178" height="24" rx="7"/><text :x="item.x" :y="item.y+4" text-anchor="middle">{{ item.edge.protocol.length>28?item.edge.protocol.slice(0,27)+'…':item.edge.protocol }}</text>
+          </g>
+        </svg>
+      </div>
+      <div class="arch-steps mt-3" v-if="focus">
+        <v-btn v-for="edge in shownEdges" :key="edge.id" size="small" variant="outlined" @click="inspectEdge(edge)">{{ name(edge.from) }} → {{ name(edge.to) }} · {{ edge.protocol }}</v-btn>
+      </div>
+      <p v-if="!shownEdges.length" class="muted">Aucune liaison correspondante.</p>
+      <p class="muted small mt-3">Le schéma représente les relations documentées, pas des sondes de santé. Défile horizontalement sur petit écran ; les composants et flèches sont accessibles au clavier.</p>
     </section>
     <section class="panel">
       <div class="eyebrow">JOURNAL TECHNIQUE · 29 NOVEMBRE 2026</div>
@@ -1118,27 +1959,14 @@ function scenarioNodes(ids: string[]) { return ids.map(id => nodes.find(n => n.i
       <v-expansion-panels variant="accordion">
         <v-expansion-panel v-for="item in evidence" :key="item.title" :title="item.area+' — '+item.title">
           <v-expansion-panel-text>
-            <h4>Mécanisme et problème traité</h4><p class="mb-3">{{ item.mechanism }}</p>
-            <h4>Résultat documenté</h4><p class="mb-3">{{ item.result }}</p>
-            <h4>Reste à valider</h4><p class="mb-3">{{ item.next }}</p>
+            <h4>Mécanisme et problème traité</h4><p class="mb-3"><template v-for="(part,i) in richText(item.mechanism)" :key="i"><button v-if="part.term" type="button" class="arch-term" @click="inspectTerm(part.term)">{{ part.text }}</button><span v-else>{{ part.text }}</span></template></p>
+            <h4>Résultat documenté</h4><p class="mb-3"><template v-for="(part,i) in richText(item.result)" :key="i"><button v-if="part.term" type="button" class="arch-term" @click="inspectTerm(part.term)">{{ part.text }}</button><span v-else>{{ part.text }}</span></template></p>
+            <h4>Reste à valider</h4><p class="mb-3"><template v-for="(part,i) in richText(item.next)" :key="i"><button v-if="part.term" type="button" class="arch-term" @click="inspectTerm(part.term)">{{ part.text }}</button><span v-else>{{ part.text }}</span></template></p>
             <p class="muted small">{{ item.source }}</p>
             <v-btn class="mt-3" size="small" variant="outlined" @click="inspect(nodes.find(n=>n.id===item.node)!)">Ouvrir {{ name(item.node) }}</v-btn>
           </v-expansion-panel-text>
         </v-expansion-panel>
       </v-expansion-panels>
-    </section>
-    <section class="panel arch-connections">
-      <h2>Communications entre composants</h2>
-      <p class="muted">Chaque flèche représente une relation directionnelle documentée ou cible. Clique sur la liaison pour afficher le protocole, les données, le fonctionnement et sa justification.</p>
-      <v-select v-model="focus" :items="[{title:'Tous les composants',value:''},...nodes.map(n=>({title:n.name,value:n.id}))]" label="Filtrer les liaisons par composant" hide-details class="mt-4"/>
-      <div v-for="edge in shownEdges" :key="edge.id" class="arch-edge-row">
-        <button type="button" class="arch-endpoint" @click="inspect(nodes.find(n=>n.id===edge.from)!)">{{ name(edge.from) }}</button>
-        <button type="button" class="arch-link" :aria-label="'Communication '+name(edge.from)+' vers '+name(edge.to)" @click="inspectEdge(edge)">
-          <span>{{ edge.protocol }}</span><svg viewBox="0 0 160 18" aria-hidden="true"><path d="M2 9H151 M143 2L152 9L143 16" fill="none" stroke="currentColor" stroke-width="2" :stroke-dasharray="edge.status.includes('cible') ? '5 4' : undefined"/></svg><small>{{ edge.status }}</small>
-        </button>
-        <button type="button" class="arch-endpoint" @click="inspect(nodes.find(n=>n.id===edge.to)!)">{{ name(edge.to) }}</button>
-      </div>
-      <p v-if="!shownEdges.length" class="muted">Aucune liaison correspondante.</p>
     </section>
     <section class="panel">
       <h2>Scénarios métier</h2><p class="muted">Exemples de parcours dans l’architecture cible.</p>
@@ -1152,18 +1980,16 @@ function scenarioNodes(ids: string[]) { return ids.map(id => nodes.find(n => n.i
         <div class="panel-heading"><div><div class="eyebrow">COMPOSANT DE L’ARCHITECTURE</div><h2>{{ selected.name }}</h2></div><v-btn variant="text" @click="open=false">Fermer</v-btn></div>
         <v-card-text class="pa-0">
           <v-chip class="mb-4">{{ selected.status }}</v-chip>
-          <h3>Quel est son rôle ?</h3><p class="mb-5">{{ selected.role }}</p>
-          <h3>Comment fonctionne-t-il ?</h3><p class="mb-5">{{ selected.flow }}</p>
-          <h3>Technologies et design patterns</h3><p class="mb-5">{{ selected.stack }}</p>
-          <h3>Pourquoi ces technologies ?</h3><p class="mb-5">{{ selected.why }}</p>
-          <h3>Exemple concret</h3><p class="mb-5">{{ selected.example }}</p>
-          <h3>Limites et points de vigilance</h3><p class="mb-5">{{ selected.limit }}</p>
+          <h3>Présentation technique</h3>
+          <p class="arch-story mb-5"><template v-for="(part,i) in richText(selected.story)" :key="i"><button v-if="part.term" type="button" class="arch-term" @click="inspectTerm(part.term)">{{ part.text }}</button><span v-else>{{ part.text }}</span></template></p>
+          <h3>Technologies et notions utilisées</h3><div class="arch-steps mb-5"><v-chip v-for="term in termsFor(selected)" :key="term.term" link @click="inspectTerm(term)">{{ term.term }}</v-chip></div>
+          <h3>Exemple et limites</h3><p class="mb-3"><template v-for="(part,i) in richText(selected.example)" :key="i"><button v-if="part.term" type="button" class="arch-term" @click="inspectTerm(part.term)">{{ part.text }}</button><span v-else>{{ part.text }}</span></template></p><p class="mb-5"><template v-for="(part,i) in richText(selected.limit)" :key="i"><button v-if="part.term" type="button" class="arch-term" @click="inspectTerm(part.term)">{{ part.text }}</button><span v-else>{{ part.text }}</span></template></p>
           <template v-if="evidence.some(item=>item.node===selected?.id)">
             <h3>Historique technique et validation</h3>
             <div v-for="item in evidence.filter(item=>item.node===selected?.id)" :key="item.title" class="mb-5">
-              <h4>{{ item.title }}</h4><p>{{ item.mechanism }}</p>
-              <p class="mt-2"><strong>Résultat :</strong> {{ item.result }}</p>
-              <p><strong>À valider :</strong> {{ item.next }}</p>
+              <h4>{{ item.title }}</h4><p><template v-for="(part,i) in richText(item.mechanism)" :key="i"><button v-if="part.term" type="button" class="arch-term" @click="inspectTerm(part.term)">{{ part.text }}</button><span v-else>{{ part.text }}</span></template></p>
+              <p class="mt-2"><strong>Résultat :</strong> <template v-for="(part,i) in richText(item.result)" :key="i"><button v-if="part.term" type="button" class="arch-term" @click="inspectTerm(part.term)">{{ part.text }}</button><span v-else>{{ part.text }}</span></template></p>
+              <p><strong>À valider :</strong> <template v-for="(part,i) in richText(item.next)" :key="i"><button v-if="part.term" type="button" class="arch-term" @click="inspectTerm(part.term)">{{ part.text }}</button><span v-else>{{ part.text }}</span></template></p>
               <p class="muted small">{{ item.source }}</p>
             </div>
           </template>
@@ -1178,12 +2004,18 @@ function scenarioNodes(ids: string[]) { return ids.map(id => nodes.find(n => n.i
         <div class="panel-heading"><div><div class="eyebrow">COMMUNICATION</div><h2>{{ name(selectedEdge.from) }} → {{ name(selectedEdge.to) }}</h2></div><v-btn variant="text" @click="edgeOpen=false">Fermer</v-btn></div>
         <v-card-text class="pa-0">
           <v-chip class="mb-4">{{ selectedEdge.status }}</v-chip>
-          <h3>Protocole</h3><p class="mb-5">{{ selectedEdge.protocol }}</p>
-          <h3>Comment communiquent-ils ?</h3><p class="mb-5">{{ selectedEdge.how }}</p>
-          <h3>Données échangées et contrat</h3><p class="mb-5">{{ selectedEdge.data }}</p>
-          <h3>Pourquoi cette communication ?</h3><p class="mb-5">{{ selectedEdge.why }}</p>
+          <h3>Protocole</h3><p class="mb-5"><template v-for="(part,i) in richText(selectedEdge.protocol)" :key="i"><button v-if="part.term" type="button" class="arch-term" @click="inspectTerm(part.term)">{{ part.text }}</button><span v-else>{{ part.text }}</span></template></p>
+          <h3>Comment communiquent-ils ?</h3><p class="mb-5"><template v-for="(part,i) in richText(selectedEdge.how)" :key="i"><button v-if="part.term" type="button" class="arch-term" @click="inspectTerm(part.term)">{{ part.text }}</button><span v-else>{{ part.text }}</span></template></p>
+          <h3>Données échangées et contrat</h3><p class="mb-5"><template v-for="(part,i) in richText(selectedEdge.data)" :key="i"><button v-if="part.term" type="button" class="arch-term" @click="inspectTerm(part.term)">{{ part.text }}</button><span v-else>{{ part.text }}</span></template></p>
+          <h3>Pourquoi cette communication ?</h3><p class="mb-5"><template v-for="(part,i) in richText(selectedEdge.why)" :key="i"><button v-if="part.term" type="button" class="arch-term" @click="inspectTerm(part.term)">{{ part.text }}</button><span v-else>{{ part.text }}</span></template></p>
           <p class="muted small">Les relations cibles ne sont pas des communications indépendantes déjà déployées.</p>
         </v-card-text>
+      </v-card>
+    </v-dialog>
+    <v-dialog v-model="termOpen" max-width="560" scrollable>
+      <v-card v-if="selectedTerm" class="dialog-card">
+        <div class="panel-heading"><div><div class="eyebrow">GLOSSAIRE TECHNIQUE</div><h2>{{ selectedTerm.term }}</h2></div><v-btn variant="text" @click="termOpen=false">Fermer</v-btn></div>
+        <v-card-text class="pa-0"><h3>Définition</h3><p class="mb-4">{{ selectedTerm.definition }}</p><h3>Version ou référence dans le projet</h3><p class="mb-4">{{ selectedTerm.version }}</p><p class="muted small">Source : {{ selectedTerm.source }}. Les contraintes Composer/npm et tags Docker ne prouvent pas la version exacte du conteneur installé.</p></v-card-text>
       </v-card>
     </v-dialog>
   </section>
@@ -1214,4 +2046,22 @@ function scenarioNodes(ids: string[]) { return ids.map(id => nodes.find(n => n.i
 .arch-link svg{width:100%;height:18px}.arch-link small{color:inherit;opacity:.8;font-size:10px}
 .arch-link:hover,.arch-link:focus-visible,.arch-endpoint:hover,.arch-endpoint:focus-visible{outline:2px solid rgb(var(--v-theme-primary));outline-offset:2px;border-radius:8px}
 @media(max-width:600px){.arch-edge-row{gap:4px;padding:4px}.arch-endpoint{font-size:11px}.arch-link{font-size:10px}}
+
+.arch-canvas{overflow:auto;max-width:100%;border:1px solid rgba(120,140,160,.35);border-radius:12px;background:rgba(100,116,139,.035)}
+.arch-graph{display:block;max-width:none;color:rgb(var(--v-theme-on-surface))}
+.graph-lane{fill:rgba(100,116,139,.055);stroke:rgba(120,140,160,.3)}
+.graph-lane-label{fill:currentColor;font-size:15px;font-weight:700}
+.graph-node{cursor:pointer;outline:none}
+.graph-node-card{box-sizing:border-box;width:100%;height:100%;border:1.5px solid #7990a3;border-radius:11px;background:rgb(var(--v-theme-surface));color:rgb(var(--v-theme-on-surface));display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:7px;gap:5px;font-size:13px;overflow-wrap:anywhere}
+.graph-node-card small{font-size:11px;opacity:.8}
+.graph-node:hover .graph-node-card,.graph-node:focus-visible .graph-node-card{border:3px solid rgb(var(--v-theme-primary))}
+.graph-muted{opacity:.27}
+.graph-edge{cursor:pointer;outline:none}
+.graph-edge-hit{fill:none;stroke:transparent;stroke-width:16;pointer-events:stroke}
+.graph-edge-line{fill:none;stroke:#718da8;stroke-width:1.7;pointer-events:none;opacity:.7}
+.graph-edge-hot .graph-edge-line,.graph-edge:focus-visible .graph-edge-line{stroke:rgb(var(--v-theme-primary));stroke-width:3.5;opacity:1}
+.graph-edge-label{cursor:pointer;outline:none}.graph-edge-label rect{fill:rgb(var(--v-theme-surface));stroke:rgb(var(--v-theme-primary))}.graph-edge-label text{fill:rgb(var(--v-theme-on-surface));font-size:10px;font-weight:650}
+.arch-story{line-height:1.9;font-size:15px}
+.arch-term{display:inline;padding:0;border:0;background:none;color:rgb(var(--v-theme-primary));font:inherit;font-weight:650;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.arch-term:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 </style>
