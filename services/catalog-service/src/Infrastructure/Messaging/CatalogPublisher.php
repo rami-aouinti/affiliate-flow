@@ -13,8 +13,17 @@ final class CatalogPublisher
     ) {
     }
 
-    public function publish(string $id, string $type, string $payload): void
+    public function publish(string $id, string $type, string $payload, bool $live = false): void
     {
+        $event = json_decode($payload, true, 64, JSON_THROW_ON_ERROR);
+        if (!is_array($event) || ($event['eventId'] ?? null) !== $id || ($event['type'] ?? null) !== $type
+            || !in_array($type, ['OfferCreated','OfferUpdated'], true)
+            || ($event['schemaVersion'] ?? null) !== 1
+            || !\AffiliateFlow\Core\EventIdentifier::valid($event['merchantId'] ?? null)
+            || $live === (($event['merchantId'] ?? null) === '00000000-0000-4000-8000-000000000101')) {
+            throw new \RuntimeException('Invalid catalog event or publication mode.');
+        }
+        $exchangeName = $live ? 'affiliate.catalog' : 'affiliate.catalog.shadow';
         $connection = new \AMQPConnection([
             'host' => $this->host,
             'login' => $this->user,
@@ -28,17 +37,19 @@ final class CatalogPublisher
         try {
             $channel = new \AMQPChannel($connection);
             $exchange = new \AMQPExchange($channel);
-            $exchange->setName('affiliate.catalog.shadow');
+            $exchange->setName($exchangeName);
             $exchange->setType(AMQP_EX_TYPE_TOPIC);
             $exchange->setFlags(AMQP_DURABLE);
             $exchange->declareExchange();
 
-            $queue = new \AMQPQueue($channel);
-            $queue->setName('catalog.shadow.audit');
-            $queue->setFlags(AMQP_DURABLE);
-            $queue->declareQueue();
-            $queue->bind('affiliate.catalog.shadow', 'OfferCreated');
-            $queue->bind('affiliate.catalog.shadow', 'OfferUpdated');
+            foreach ($live ? ['catalog.search','catalog.search.v2'] : ['catalog.shadow.audit'] as $name) {
+                $queue = new \AMQPQueue($channel);
+                $queue->setName($name);
+                $queue->setFlags(AMQP_DURABLE);
+                $queue->declareQueue();
+                $queue->bind($exchangeName, 'OfferCreated');
+                $queue->bind($exchangeName, 'OfferUpdated');
+            }
 
             $confirmed = false;
             $returned = false;

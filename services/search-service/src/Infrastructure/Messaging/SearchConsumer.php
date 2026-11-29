@@ -66,6 +66,9 @@ final class SearchConsumer
                     if ($this->mode === 'shadow' && ($event['merchantId'] ?? null) !== '00000000-0000-4000-8000-000000000101') {
                         throw new \InvalidArgumentException('Non-shadow merchant.');
                     }
+                    if ($this->mode === 'live' && ($event['merchantId'] ?? null) === '00000000-0000-4000-8000-000000000101') {
+                        throw new \InvalidArgumentException('Shadow merchant on live exchange.');
+                    }
                     $applied = $this->projection->apply($event);
                 } catch (\Throwable $exception) {
                     try {

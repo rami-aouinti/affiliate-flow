@@ -67,10 +67,10 @@ services:
       - search-swagger
   catalog-service:
     profiles: [catalog-shadow]
-    build:
+    build: &catalog-build
       context: .
       dockerfile: services/catalog-service/Dockerfile
-    environment:
+    environment: &catalog-env
       APP_ENV: dev
       APP_SECRET: ${CATALOG_APP_SECRET:-local-catalog-shadow-only}
       DB_HOST: postgres
@@ -173,6 +173,17 @@ services:
     restart: unless-stopped
     depends_on:
       feed-import-service:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+  catalog-live-relay:
+    profiles: [catalog-live-relay]
+    build: *catalog-build
+    environment: *catalog-env
+    command: ["/bin/sh","-c","while true; do php bin/console app:catalog:live-publish --limit=100; sleep 5; done"]
+    restart: unless-stopped
+    depends_on:
+      catalog-service:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
