@@ -50,3 +50,5 @@ Phase 3.1 local evidence: three offers, history rows and OfferCreated events aft
 Phase 3.2/3.3 local evidence: snapshot 10 merchants, 14 offers/history/outbox, target 11/17/17/17 including synthetic merchant; repeat backfill and all four parity checks passed. Phase 3.4 isolated manual shadow relay implemented, see [catalog-events.md](catalog-events.md); validation pending.
 
 Phase 3.4 local evidence: three synthetic events published to isolated queue, repeat zero, parity OK. Phase 3.5 identity endpoint and delegated merchant authentication implemented; see [catalog-security.md](catalog-security.md). Runtime tests pending.
+
+Phase 3.5 API key evidence: anonymous/invalid/publisher 401, merchant 200; JWT pending. Phase 3.6 tenant-scoped shadow read API and smoke script implemented; see [catalog-read-api.md](catalog-read-api.md). Runtime validation pending.
