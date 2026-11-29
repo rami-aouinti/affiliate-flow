@@ -23,7 +23,7 @@ final class JwksProvider
                 return $cached;
             }
 
-            if (null !== $redis->get($prefix.'open') || null !== $redis->get($prefix.'cooldown')) {
+            if ($this->refreshBlocked($redis, $prefix)) {
                 return null;
             }
 
@@ -38,7 +38,7 @@ final class JwksProvider
                     return $cached;
                 }
 
-                if (null !== $redis->get($prefix.'open') || null !== $redis->get($prefix.'cooldown')) {
+                if ($this->refreshBlocked($redis, $prefix)) {
                     return null;
                 }
 
@@ -63,6 +63,11 @@ final class JwksProvider
 
             return $this->contains($fresh, $kid) ? $fresh : null;
         }
+    }
+
+    private function refreshBlocked(Client $redis, string $prefix): bool
+    {
+        return null !== $redis->get($prefix.'open') || null !== $redis->get($prefix.'cooldown');
     }
 
     /** @return array<string, mixed>|null */
