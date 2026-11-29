@@ -53,6 +53,12 @@ services:
       FEED_S3_BUCKET: ${FEED_S3_BUCKET:-affiliate-feeds}
       AUTO_FRAUD: ${AUTO_FRAUD:-0}
       FEED_REMOTE_ALLOWED_HOSTS: ${FEED_REMOTE_ALLOWED_HOSTS:-}
+      MERCURE_URL: ${MERCURE_URL:-}
+      MERCURE_PUBLIC_URL: ${MERCURE_PUBLIC_URL:-http://localhost:3003/.well-known/mercure}
+      MERCURE_PUBLISHER_KEY: ${MERCURE_PUBLISHER_KEY:-local-publisher-key-change-me-32chars}
+      MERCURE_SUBSCRIBER_KEY: ${MERCURE_SUBSCRIBER_KEY:-local-subscriber-key-change-me-32chars}
+      CLICKHOUSE_URL: ${CLICKHOUSE_URL:-}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-affiliate-local-warehouse}
       ELASTICSEARCH_URL: ${ELASTICSEARCH_URL:-}
       DB_HOST: postgres
       DB_PORT: "5432"
@@ -246,7 +252,36 @@ services:
     ports:
       - "127.0.0.1:9010:9000"
       - "127.0.0.1:9011:9001"
+  mercure:
+    profiles: [realtime]
+    image: ${MERCURE_IMAGE:-dunglas/mercure:v0.18}
+    environment:
+      SERVER_NAME: ":80"
+      MERCURE_PUBLISHER_JWT_KEY: ${MERCURE_PUBLISHER_KEY:-local-publisher-key-change-me-32chars}
+      MERCURE_SUBSCRIBER_JWT_KEY: ${MERCURE_SUBSCRIBER_KEY:-local-subscriber-key-change-me-32chars}
+      MERCURE_EXTRA_DIRECTIVES: |
+        cors_origins http://localhost:3000
+    ports: ["127.0.0.1:3003:80"]
+    volumes:
+      - mercuredata:/data
+  clickhouse:
+    profiles: [warehouse]
+    image: ${CLICKHOUSE_IMAGE:-clickhouse/clickhouse-server:25.8}
+    environment:
+      CLICKHOUSE_USER: affiliate
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-affiliate-local-warehouse}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    volumes:
+      - clickhousedata:/var/lib/clickhouse
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD", "clickhouse-client", "--user", "affiliate", "--password", "${CLICKHOUSE_PASSWORD:-affiliate-local-warehouse}", "--query", "SELECT 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
 volumes:
+  mercuredata:
+  clickhousedata:
   feedstorage:
   elasticdata:
   prometheusdata:

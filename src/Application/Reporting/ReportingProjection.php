@@ -63,6 +63,9 @@ final class ReportingProjection
                 array_merge([$day], $ids, ['EUR', $charge, $publisher, $platform]),
             );
 
+            $db->insert('live_notifications', ['topic' => 'https://affiliateflow.local/merchant/'.$ids[0]]);
+            $db->insert('live_notifications', ['topic' => 'https://affiliateflow.local/publisher/'.$ids[1]]);
+
             return true;
         });
     }

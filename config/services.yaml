@@ -67,3 +67,13 @@ services:
   App\Infrastructure\Import\RemoteFeedFetcher:
     arguments:
       $allowedHosts: '%env(FEED_REMOTE_ALLOWED_HOSTS)%'
+  App\Infrastructure\Messaging\LiveHub:
+    arguments:
+      $url: '%env(MERCURE_URL)%'
+      $publicUrl: '%env(MERCURE_PUBLIC_URL)%'
+      $publisherKey: '%env(MERCURE_PUBLISHER_KEY)%'
+      $subscriberKey: '%env(MERCURE_SUBSCRIBER_KEY)%'
+  App\Infrastructure\Analytics\ClickHouse:
+    arguments:
+      $url: '%env(CLICKHOUSE_URL)%'
+      $password: '%env(CLICKHOUSE_PASSWORD)%'

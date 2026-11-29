@@ -2,7 +2,7 @@ export default defineEventHandler(async event => {
   const path = getRouterParam(event, 'path') || ''
   const method = getMethod(event)
   const uuid = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
-  const readPaths = new Set(['feed-sources', 'feeds', 'offers', 'search/advanced', 'publishers/me', 'reports/daily', 'campaigns'])
+  const readPaths = new Set(['live/subscription', 'feed-sources', 'feeds', 'offers', 'search/advanced', 'publishers/me', 'reports/daily', 'campaigns'])
   const writePaths = new Set(['feed-sources', 'feeds', 'tracking-links', 'campaigns'])
   const allowedRead = readPaths.has(path)
     || /^admin\/(overview|merchants|publishers|campaigns|fraud|finance|catalog|audit|analytics)$/.test(path)

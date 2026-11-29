@@ -16,7 +16,8 @@
     "pinia": "^3.0.0",
     "echarts": "^6.0.0",
     "vue-echarts": "^8.0.0",
-    "@mdi/font": "^7.4.47"
+    "@mdi/font": "^7.4.47",
+    "@microsoft/fetch-event-source": "^2.0.1"
   },
   "devDependencies": {
     "typescript": "~5.9.3",

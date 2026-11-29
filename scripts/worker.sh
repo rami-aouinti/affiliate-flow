@@ -18,6 +18,12 @@ while true; do
     if [ -n "${ELASTICSEARCH_URL:-}" ]; then
         php bin/console app:search:elastic:sync --limit=100 || failed=1
     fi
+    if [ -n "${MERCURE_URL:-}" ]; then
+        php bin/console app:live:publish || failed=1
+    fi
+    if [ -n "${CLICKHOUSE_URL:-}" ]; then
+        php bin/console app:warehouse:sync || failed=1
+    fi
     if [ "$failed" -eq 1 ]; then
         sleep 10
     else

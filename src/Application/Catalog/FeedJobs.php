@@ -45,6 +45,8 @@ final class FeedJobs
 
             $db->insert('feed_jobs', ['id' => $id, 'merchant_id' => $merchant, 'filename' => $filename, 'format' => $format, 'payload' => null === $key ? $content : '', 'object_key' => $key, 'content_sha256' => hash('sha256', $content)]);
 
+            $db->insert('live_notifications', ['topic' => 'https://affiliateflow.local/merchant/'.$merchant]);
+
             return $id;
         });
     }
@@ -121,6 +123,8 @@ final class FeedJobs
                 }
 
                 $db->executeStatement('UPDATE feed_jobs SET status = ?, accepted = ?, rejected = ?, errors = ?, payload = ?, finished_at = now() WHERE id = ?', [$status, $accepted, $rejected, json_encode($errors, JSON_THROW_ON_ERROR), '', $job['id']]);
+
+                $db->insert('live_notifications', ['topic' => 'https://affiliateflow.local/merchant/'.(string) $job['merchant_id']]);
 
                 return true;
             } finally {
