@@ -30,3 +30,6 @@ Bundle registered in Catalog, Feed and Search; shared exception handler replaces
 
 ## Clean Architecture evolution
 Canonical pure policies live in Domain; ports and orchestration in Application; concrete implementations in Infrastructure. Existing namespace aliases maintain runtime compatibility; not every old adapter has been moved yet. See [Clean Architecture](docs/clean-architecture.md). Run tests/architecture.php and tests/application.php in addition to tests/smoke.php. The architecture test is a lightweight source scan, not a complete static dependency graph.
+
+## Enterprise additions
+See [Enterprise guide](docs/enterprise.md) for distributed Redis circuit breaker, atomic token bucket, PostgreSQL idempotency, durable outbox retries/dead-letter state, mTLS client factory, Symfony configuration and quality tooling. Runtime integrations are opt-in. PHPUnit, PHPStan and Deptrac are development tools; isolated Redis and PostgreSQL CI tests are configured. No service is automatically switched to these adapters.

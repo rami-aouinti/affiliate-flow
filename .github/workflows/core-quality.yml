@@ -8,6 +8,22 @@ on:
 jobs:
   quality:
     runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: core_test
+          POSTGRES_PASSWORD: core_test
+          POSTGRES_DB: core_test
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U core_test" --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      CORE_TEST_REDIS_URL: tcp://127.0.0.1:6379
+      CORE_TEST_DATABASE_URL: postgresql://core_test:core_test@127.0.0.1:5432/core_test
     defaults:
       run:
         working-directory: packages/affiliate-core-bundle
@@ -16,10 +32,11 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
+          extensions: pdo_pgsql, dom, xml, xmlwriter, mbstring
           tools: composer:v2
       - run: composer validate --strict
       - run: composer install --no-interaction --prefer-dist
       - run: find src tests -name '*.php' -print0 | xargs -0 -n1 php -l
-      - run: php tests/smoke.php
-      - run: php tests/architecture.php
-      - run: php tests/application.php
+      - run: composer test
+      - run: composer analyse
+      - run: composer architecture

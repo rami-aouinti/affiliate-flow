@@ -1,0 +1,32 @@
+deptrac:
+  paths:
+    - ./src/Domain
+    - ./src/Application
+    - ./src/Infrastructure
+    - ./src/DependencyInjection
+  layers:
+    - name: Domain
+      collectors:
+        - type: classLike
+          value: 'AffiliateFlow\\Core\\Domain\\.*'
+    - name: Application
+      collectors:
+        - type: classLike
+          value: 'AffiliateFlow\\Core\\Application\\.*'
+    - name: Infrastructure
+      collectors:
+        - type: classLike
+          value: 'AffiliateFlow\\Core\\Infrastructure\\.*'
+    - name: Composition
+      collectors:
+        - type: classLike
+          value: 'AffiliateFlow\\Core\\DependencyInjection\\.*'
+    - name: External
+      collectors:
+        - type: classLike
+          value: '^(Symfony|Doctrine|Predis|Firebase|Aws|Grpc|Psr|League)\\.*'
+  ruleset:
+    Domain: []
+    Application: [Domain]
+    Infrastructure: [Application, Domain, External]
+    Composition: [Infrastructure, Application, Domain, External]

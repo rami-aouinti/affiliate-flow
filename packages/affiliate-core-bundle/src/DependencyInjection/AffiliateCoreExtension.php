@@ -14,15 +14,21 @@ final class AffiliateCoreExtension extends Extension
 {
     public function load(array $configs, ContainerBuilder $container): void
     {
-        $container->register(ApiExceptionSubscriber::class)->addTag('kernel.event_subscriber');
+        $config=$this->processConfiguration(new Configuration(),$configs);
+        if ($config['problem_details']) {
+            $container->register(ApiExceptionSubscriber::class)->addTag('kernel.event_subscriber');
+        }
         $container->register(HealthChecks::class)->setPublic(true);
         $container->register(HttpClientFactory::class)->setPublic(true);
         $container->register(\AffiliateFlow\Core\Infrastructure\Time\SystemClock::class);
         $container->setAlias(\AffiliateFlow\Core\Application\Port\Clock::class,\AffiliateFlow\Core\Infrastructure\Time\SystemClock::class);
         $container->register(\AffiliateFlow\Core\Infrastructure\Time\SystemSleeper::class);
         $container->setAlias(\AffiliateFlow\Core\Application\Port\Sleeper::class,\AffiliateFlow\Core\Infrastructure\Time\SystemSleeper::class);
-        $container->register(\AffiliateFlow\Core\Domain\Resilience\ExponentialBackoff::class);
+        $container->register(\AffiliateFlow\Core\Domain\Resilience\ExponentialBackoff::class)
+            ->setArguments([$config['resilience']['initial_delay_ms'],$config['resilience']['max_delay_ms']]);
         $container->register(\AffiliateFlow\Core\Application\Resilience\RetryExecutor::class)->setAutowired(true)->setPublic(true);
-        $container->register(\AffiliateFlow\Core\Application\Resilience\CircuitBreaker::class)->setAutowired(true)->setPublic(true);
+        $container->register(\AffiliateFlow\Core\Application\Resilience\CircuitBreaker::class)->setAutowired(true)->setPublic(true)
+            ->setArgument('$threshold',$config['resilience']['failure_threshold'])
+            ->setArgument('$cooldown',$config['resilience']['cooldown_seconds']);
     }
 }

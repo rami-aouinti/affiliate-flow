@@ -5,7 +5,9 @@
     "php": "^8.4",
     "symfony/http-kernel": "^7.4",
     "symfony/dependency-injection": "^7.4",
-    "symfony/http-client": "^7.4"
+    "symfony/http-client": "^7.4",
+    "symfony/config": "^7.4",
+    "psr/log": "^3.0"
   },
   "autoload": {
     "psr-4": {
@@ -22,5 +24,23 @@
     "league/flysystem-aws-s3-v3": "Object storage",
     "ext-grpc": "Native gRPC client transport",
     "grpc/grpc": "Generated PHP gRPC stubs"
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^12.0",
+    "phpstan/phpstan": "^2.1",
+    "deptrac/deptrac": "^2.0",
+    "predis/predis": "^3.0",
+    "doctrine/dbal": "^4.3",
+    "monolog/monolog": "^3.0"
+  },
+  "scripts": {
+    "test": [
+      "php tests/smoke.php",
+      "php tests/architecture.php",
+      "php tests/application.php",
+      "phpunit"
+    ],
+    "analyse": "phpstan analyse --no-progress",
+    "architecture": "deptrac analyse --no-progress"
   }
 }
