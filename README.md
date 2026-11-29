@@ -53,3 +53,12 @@ Existing commands are retained from the previous README; consult local developme
 
 ## MVP acceptance
 Import a synthetic offer, search it, create a signed link, persist a click and redirect, validate the click, charge the campaign once, credit the publisher once, and update reports. Test duplicates, exhausted budgets and replay. No real payouts or external tracking integrations in the MVP. Never generate synthetic traffic against real advertisers.
+
+## Interactive demo
+- [Swagger and end-to-end runbook](docs/demo-runbook.md)
+- [Unified OpenAPI specification](docs/openapi/platform.yaml)
+- [Frontend workspace](docs/frontend-workspace.md)
+- [Elasticsearch](docs/elasticsearch.md)
+- [Product comparison](docs/product-comparison.md)
+- [Fraud engine](docs/fraud-engine.md)
+- [JWKS resilience](docs/jwks-resilience.md)

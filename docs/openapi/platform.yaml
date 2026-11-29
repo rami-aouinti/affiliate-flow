@@ -1,0 +1,255 @@
+openapi: 3.0.3
+info:
+  title: AffiliateFlow Platform API
+  version: 1.0.0
+  description: Local synthetic affiliate commerce platform. Monetary amounts use EUR cents. Publisher and merchant credentials are role scoped.
+servers:
+  - url: /backend
+    description: Same-origin local Swagger proxy
+security:
+  - ApiKey: []
+  - Bearer: []
+paths:
+  /api/v1/campaigns:
+    get:
+      summary: List own campaigns
+      responses:
+        '200': {description: Campaign list}
+        '401': {description: Unauthorized}
+        '403': {description: Forbidden}
+    post:
+      summary: Create campaign as authenticated merchant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, cpcMinor, publisherMinor]
+              properties:
+                name: {type: string, maxLength: 200}
+                cpcMinor: {type: integer, minimum: 1}
+                publisherMinor: {type: integer, minimum: 0}
+      responses:
+        '201': {description: Campaign created}
+        '400': {description: Invalid input}
+        '401': {description: Invalid merchant key}
+  /api/v1/campaigns/{id}:
+    parameters:
+      - $ref: '#/components/parameters/CampaignId'
+    get:
+      summary: Read own campaign
+      responses:
+        '200': {description: Campaign}
+        '401': {description: Invalid merchant key}
+        '404': {description: Not found}
+  /api/v1/campaigns/{id}/deposits:
+    parameters:
+      - $ref: '#/components/parameters/CampaignId'
+    post:
+      summary: Add synthetic budget
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: {type: string, maxLength: 100}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amountMinor]
+              properties:
+                amountMinor: {type: integer, minimum: 1}
+      responses:
+        '200': {description: Updated campaign}
+        '400': {description: Invalid input}
+        '401': {description: Unauthorized}
+        '404': {description: Not found}
+        '409': {description: Conflict}
+  /api/v1/campaigns/{id}/status:
+    parameters:
+      - $ref: '#/components/parameters/CampaignId'
+    post:
+      summary: Change campaign status
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: {type: string, enum: [active, paused, closed]}
+      responses:
+        '200': {description: Updated campaign}
+        '400': {description: Invalid input}
+        '401': {description: Unauthorized}
+        '404': {description: Not found}
+        '409': {description: Invalid transition}
+  /api/v1/publishers/me:
+    get:
+      summary: Resolve authenticated publisher
+      responses:
+        '200': {description: Publisher identity}
+        '401': {description: Invalid publisher key}
+  /api/v1/publishers/me/rotate-key:
+    post:
+      security:
+        - ApiKey: []
+      summary: Rotate own publisher API key
+      responses:
+        '200': {description: New key returned once}
+        '401': {description: Invalid publisher key}
+  /api/v1/offers:
+    get:
+      summary: Search projected catalog offers
+      parameters:
+        - name: q
+          in: query
+          schema: {type: string, maxLength: 200}
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+        - name: offset
+          in: query
+          schema: {type: integer, minimum: 0, maximum: 10000, default: 0}
+        - name: maxPriceMinor
+          in: query
+          schema: {type: integer, minimum: 0, maximum: 2147483647}
+        - name: merchantId
+          in: query
+          schema: {type: string, format: uuid}
+      responses:
+        '200': {description: Paginated search results}
+        '400': {description: Invalid search parameters}
+        '401': {description: Invalid publisher API key}
+  /api/v1/search/advanced:
+    get:
+      summary: Search Elasticsearch offers with fuzzy matching and facets
+      parameters:
+        - name: q
+          in: query
+          schema: {type: string, maxLength: 200}
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+        - name: offset
+          in: query
+          schema: {type: integer, minimum: 0, maximum: 9900, default: 0}
+        - name: maxPriceMinor
+          in: query
+          schema: {type: integer, minimum: 0, maximum: 2147483647}
+        - name: merchantId
+          in: query
+          schema: {type: string, format: uuid}
+      responses:
+        '200': {description: Paginated search results}
+        '400': {description: Invalid search parameters}
+        '401': {description: Invalid publisher credentials}
+        '503': {description: Elasticsearch unavailable}
+  /api/v1/tracking-links:
+    post:
+      summary: Create signed tracking path
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [offerId, campaignId]
+              properties:
+                offerId: {type: string, format: uuid}
+                campaignId: {type: string, format: uuid}
+      responses:
+        '201': {description: Signed tracking path and expiry}
+        '400': {description: Invalid input}
+        '401': {description: Unauthorized}
+        '404': {description: Ineligible offer or campaign}
+  /r/{token}:
+    get:
+      security: []
+      summary: Record click and redirect
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: {type: string}
+      responses:
+        '302': {description: Recorded click and approved redirect}
+        '404': {description: Invalid or unavailable link}
+        '503': {description: Recording unavailable}
+  /api/v1/products/{ean}/compare:
+    get:
+      summary: Compare cheapest offer per merchant
+      parameters:
+        - $ref: '#/components/parameters/Ean'
+      responses:
+        '200': {description: Sorted offers, merchant count and price extrema}
+        '401': {description: Unauthorized}
+        '403': {description: Forbidden}
+  /api/v1/products/{ean}/price-history:
+    get:
+      summary: Read up to 500 price snapshots from the last 90 days
+      parameters:
+        - $ref: '#/components/parameters/Ean'
+      responses:
+        '200': {description: Historical catalog snapshots}
+        '401': {description: Unauthorized}
+        '403': {description: Forbidden}
+  /api/v1/reports/daily:
+    get:
+      summary: Read tenant-scoped daily UTC report
+      parameters:
+        - name: role
+          in: query
+          required: true
+          schema: {type: string, enum: [publisher, merchant]}
+      responses:
+        '200': {description: Daily events and amount in cents}
+        '400': {description: Invalid role}
+        '401': {description: Unauthorized}
+        '403': {description: Forbidden}
+  /api/v1/identity/me:
+    get:
+      summary: Introspect bearer identity through Keycloak
+      security:
+        - Bearer: []
+      responses:
+        '200': {description: Subject and issuer}
+        '401': {description: Invalid bearer token}
+  /health/live:
+    get:
+      security: []
+      summary: Liveness
+      responses:
+        '200': {description: Alive}
+  /health/ready:
+    get:
+      security: []
+      summary: PostgreSQL and RabbitMQ readiness
+      responses:
+        '200': {description: Ready}
+        '503': {description: Dependency unavailable}
+components:
+  securitySchemes:
+    ApiKey:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+    Bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    CampaignId:
+      name: id
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    Ean:
+      name: ean
+      in: path
+      required: true
+      schema: {type: string, pattern: '^[0-9]{13}$'}
