@@ -65,3 +65,25 @@ services:
       - ./infra/swagger/search-nginx.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on:
       - search-swagger
+  catalog-service:
+    profiles: [catalog-shadow]
+    build:
+      context: .
+      dockerfile: services/catalog-service/Dockerfile
+    environment:
+      APP_ENV: dev
+      APP_SECRET: ${CATALOG_APP_SECRET:-local-catalog-shadow-only}
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: affiliate_catalog
+      DB_USER: affiliate_catalog
+      DB_PASSWORD: ${CATALOG_DB_PASSWORD:-}
+    ports: ["127.0.0.1:8099:8080"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 10

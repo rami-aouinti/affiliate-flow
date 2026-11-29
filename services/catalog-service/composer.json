@@ -1,0 +1,33 @@
+{
+  "name": "affiliate-flow/catalog-service",
+  "type": "project",
+  "require": {
+    "php": "^8.4",
+    "affiliate-flow/core": "@dev",
+    "symfony/framework-bundle": "7.4.*",
+    "symfony/console": "7.4.*",
+    "symfony/yaml": "7.4.*",
+    "doctrine/dbal": "^4.3",
+    "doctrine/doctrine-bundle": "^2.18",
+    "nyholm/psr7": "^1.8",
+    "spiral/roadrunner-http": "^3.6",
+    "symfony/psr-http-message-bridge": "7.4.*",
+    "ext-sockets": "*"
+  },
+  "repositories": [
+    {
+      "type": "path",
+      "url": "../../packages/affiliate-core-bundle",
+      "options": {
+        "symlink": false
+      }
+    }
+  ],
+  "autoload": {
+    "psr-4": {
+      "App\\": "src/"
+    }
+  },
+  "description": "Independent catalog shadow write model",
+  "license": "proprietary"
+}

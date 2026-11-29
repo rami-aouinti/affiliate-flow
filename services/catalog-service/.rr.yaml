@@ -1,0 +1,13 @@
+version: "3"
+server:
+  command: "php bin/rr-worker.php"
+http:
+  address: 0.0.0.0:8080
+  pool:
+    num_workers: 2
+    max_jobs: 100
+    allocate_timeout: 30s
+    destroy_timeout: 10s
+logs:
+  mode: production
+  level: warn

@@ -42,3 +42,5 @@ Phase 2.5 evidence: live/ready up, anonymous 401 problem+json, API key and refre
 Phase 2.6 evidence: all four Search routes via gateway returned 200 and X-Affiliate-Backend: search-service; frontend recreated, browser and rollback pending. Phase 2.7 initial independent integration workflow and Kubernetes manifests implemented; see [search operations](search-operations.md). CI execution and cluster verification pending.
 
 Phase 2.7: Kubernetes client dry-run passed for both deployments, service and HPA. Basic Search projection validation and Prometheus gauges added; runtime checks and CI pending.
+
+Phase 3.1 Catalog isolated shadow write model implemented; see [catalog-shadow.md](catalog-shadow.md). No authority transfer or event publishing. Local validation pending.
