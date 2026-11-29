@@ -1,11 +1,12 @@
 # AffiliateFlow
 
-An independent educational affiliate marketing platform for product discovery, click tracking and CPC settlement. Not affiliated with any commercial platform.
+Independent educational affiliate marketing platform for product discovery, click tracking and settlement. Not affiliated with any commercial platform.
 
-**Status:** local infrastructure validated; partner and campaign foundation implemented; authenticated API validation pending.
+## Status
+Existing MVP implementation and local validation are tracked by AF-001–AF-012. Consult CI and acceptance evidence for actual status. Enterprise AF-013–AF-035 is planned; documentation is a target design, not proof of implementation.
 
 ## Business flow
-Advertisers publish offers and fund campaigns. Publishers query offers and display tracking links. A visitor clicks, is redirected to the merchant, and a valid click may earn publisher revenue without requiring a purchase.
+Advertisers fund campaigns and provide offers. Publishers discover offers and display tracking links. Visitors are redirected to merchants. Valid CPC clicks earn publisher revenue without requiring a sale. Future models include CPA, CPS, CPL, CPM and hybrid commissions.
 
 ## Architecture
 ```mermaid
@@ -25,7 +26,7 @@ flowchart LR
 ```
 
 ## Target stack
-PHP 8.4, Symfony 7.4 LTS, Doctrine, PostgreSQL, Symfony Messenger, RabbitMQ, Redis, Elasticsearch, Traefik, Keycloak, Nuxt 4, Vuetify, Docker Compose, GitHub Actions, PHPUnit, PHPStan, Prometheus and Grafana. Optional components will be introduced incrementally.
+PHP 8.4, Symfony 7.4 LTS, Doctrine, PostgreSQL, Messenger, RabbitMQ, RoadRunner, Redis, Elasticsearch, Traefik, Keycloak, Nuxt 4, Vuetify, Docker Compose, GitHub Actions, PHPUnit, PHPStan, Prometheus and Grafana. Optional enterprise components: ClickHouse, S3-compatible storage, OpenTelemetry, Loki, Tempo, k6, Kubernetes and Helm.
 
 ## Documentation
 - [Architecture](docs/architecture.md)
@@ -35,23 +36,20 @@ PHP 8.4, Symfony 7.4 LTS, Doctrine, PostgreSQL, Symfony Messenger, RabbitMQ, Red
 - [Partner demo and authentication](docs/af-002.md)
 - [Partners OpenAPI](docs/openapi/partners.yaml)
 - [Reliability and security](docs/reliability.md)
-- [Development roadmap](docs/roadmap.md)
+- [Local development](docs/local-development.md)
+- [Roadmap and issues](docs/roadmap.md)
+- [Enterprise design and implementation guide](docs/enterprise/README.md)
 
 ## Development
 ```bash
 git clone -b master https://github.com/rami-aouinti/affiliate-flow.git
 cd affiliate-flow
-```
-Local infrastructure (AF-001): PHP, PostgreSQL and RabbitMQ. See [local development](docs/local-development.md).
-
-```bash
 docker compose up -d --build --wait
 curl -fsS http://localhost:8080/health/ready
 docker compose exec -T api php bin/console app:migrate
 docker compose exec -T api composer quality
 ```
+Existing commands are retained from the previous README; consult local development documentation and CI for validation. Keep optional components off unless required.
 
-## MVP acceptance scenario
-Import a demo offer, search it, create a tracking link, persist a click and redirect, validate the click, charge the campaign once, credit the publisher once, and update a reporting projection. Verify duplicate delivery, insufficient budget, and projection replay.
-
-All merchants, budgets and clicks in the demo are synthetic. No real payouts or external tracking integrations are included in the MVP.
+## MVP acceptance
+Import a synthetic offer, search it, create a signed link, persist a click and redirect, validate the click, charge the campaign once, credit the publisher once, and update reports. Test duplicates, exhausted budgets and replay. No real payouts or external tracking integrations in the MVP. Never generate synthetic traffic against real advertisers.
