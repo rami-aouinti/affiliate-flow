@@ -4,7 +4,9 @@ services:
   api-rr:
     build:
       context: .
-      dockerfile: Dockerfile.rr
+      dockerfile: Dockerfile
+      target: roadrunner
+    image: affiliate-flow-rr:local
     environment:
       APP_ENV: dev
       APP_SECRET: local-only-change-me

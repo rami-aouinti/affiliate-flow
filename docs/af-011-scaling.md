@@ -1,6 +1,6 @@
 # RoadRunner and Kubernetes exercise
 
-Build the base image first: docker compose -f compose.yaml -f compose.rr.yaml build api. Then docker compose -f compose.yaml -f compose.rr.yaml up -d --build --wait api-rr. The original API remains on 8080 and the optional RoadRunner instance listens on 8090. Both share the demo database and broker. Apply migrations before testing. RoadRunner uses two workers and recycles after 100 requests, but creates a fresh Symfony kernel per request to avoid stale state. This is a conservative process-pool exercise, not a fully optimized persistent Symfony runtime.
+Run docker compose -f compose.yaml -f compose.rr.yaml up -d --build --wait api-rr. Both images use targets in the same Dockerfile, with PHP sockets installed; no local base-image pull is required. The original API remains on 8080 and the optional RoadRunner instance listens on 8090. Both share the demo database and broker. Apply migrations before testing. RoadRunner uses two workers and recycles after 100 requests, but creates a fresh Symfony kernel per request to avoid stale state. This is a conservative process-pool exercise, not a fully optimized persistent Symfony runtime.
 
 Run read-only k6 catalog test with BASE_URL=http://localhost:8090 PUBLISHER_KEY set in the environment: k6 run infra/k6/catalog.js. Thresholds are exercise goals, not measured production guarantees.
 
