@@ -41,3 +41,11 @@ services:
       $introspectionUrl: '%env(OIDC_INTROSPECTION_URL)%'
       $clientId: '%env(OIDC_CLIENT_ID)%'
       $clientSecret: '%env(OIDC_CLIENT_SECRET)%'
+  App\Infrastructure\Security\JwtVerifier:
+    arguments:
+      $issuer: '%env(OIDC_ISSUER)%'
+      $audience: '%env(OIDC_CLIENT_ID)%'
+      $jwksUrl: '%env(OIDC_JWKS_URL)%'
+  App\Infrastructure\Console\BindOidcCommand:
+    arguments:
+      $issuer: '%env(OIDC_ISSUER)%'

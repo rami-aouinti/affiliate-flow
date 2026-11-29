@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Presentation\Http;
 
-use App\Application\Partners\PartnerService;
 use App\Application\Tracking\TrackingService;
+use App\Infrastructure\Security\PartnerAuthorization;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -15,7 +15,7 @@ use Symfony\Component\Routing\Attribute\Route;
 final class TrackingController
 {
     public function __construct(
-        private readonly PartnerService $partners,
+        private readonly PartnerAuthorization $authorization,
         private readonly TrackingService $tracking,
     ) {
     }
@@ -23,7 +23,7 @@ final class TrackingController
     #[Route('/api/v1/tracking-links', methods: ['POST'])]
     public function create(Request $request): JsonResponse
     {
-        $publisher = $this->partners->publisherId($request->headers->get('X-Api-Key', ''));
+        $publisher = $this->authorization->resolve($request, 'publisher', 'tracking:write');
         if (null === $publisher) {
             return new JsonResponse(['detail' => 'Invalid publisher API key.'], 401);
         }

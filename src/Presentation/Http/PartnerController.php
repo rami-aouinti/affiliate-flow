@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Presentation\Http;
 
 use App\Application\Partners\PartnerService;
+use App\Infrastructure\Security\PartnerAuthorization;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
@@ -119,7 +120,7 @@ final class PartnerController
     #[Route('/api/v1/publishers/me', methods: ['GET'])]
     public function publisher(Request $request): JsonResponse
     {
-        $id = $this->partners->publisherId($request->headers->get('X-Api-Key', ''));
+        $id = $this->authorization->resolve($request, 'publisher', 'offers:read');
 
         return null === $id ? $this->problem(401, 'Invalid publisher API key.') : new JsonResponse(['id' => $id]);
     }
@@ -138,7 +139,7 @@ final class PartnerController
 
     private function merchant(Request $request): ?string
     {
-        return $this->partners->merchantId($request->headers->get('X-Api-Key', ''));
+        return $this->authorization->resolve($request, 'merchant', $request->isMethod('GET') ? 'campaigns:read' : 'campaigns:write');
     }
 
     /** @return array<string, mixed> */

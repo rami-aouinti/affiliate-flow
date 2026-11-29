@@ -24,6 +24,79 @@
             "id.token.claim": "false"
           }
         }
+      ],
+      "optionalClientScopes": [
+        "offers:read",
+        "tracking:write",
+        "reports:read",
+        "campaigns:read",
+        "campaigns:write"
+      ],
+      "defaultClientScopes": [
+        "roles",
+        "profile"
+      ]
+    }
+  ],
+  "roles": {
+    "realm": [
+      {
+        "name": "merchant"
+      },
+      {
+        "name": "publisher"
+      }
+    ]
+  },
+  "clientScopes": [
+    {
+      "name": "offers:read",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "tracking:write",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "reports:read",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "campaigns:read",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "campaigns:write",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-affiliate-api",
+      "enabled": true,
+      "serviceAccountClientId": "affiliate-api",
+      "realmRoles": [
+        "publisher"
       ]
     }
   ]

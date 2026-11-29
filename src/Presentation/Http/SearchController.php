@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Presentation\Http;
 
-use App\Application\Partners\PartnerService;
 use App\Application\Search\OfferSearch;
+use App\Infrastructure\Security\PartnerAuthorization;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
@@ -13,7 +13,7 @@ use Symfony\Component\Routing\Attribute\Route;
 final class SearchController
 {
     public function __construct(
-        private readonly PartnerService $partners,
+        private readonly PartnerAuthorization $authorization,
         private readonly OfferSearch $search,
     ) {
     }
@@ -21,7 +21,7 @@ final class SearchController
     #[Route('/api/v1/offers', methods: ['GET'])]
     public function offers(Request $request): JsonResponse
     {
-        if (null === $this->partners->publisherId($request->headers->get('X-Api-Key', ''))) {
+        if (null === $this->authorization->resolve($request, 'publisher', 'offers:read')) {
             return new JsonResponse(['detail' => 'Invalid publisher API key.'], 401);
         }
 
