@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace App\Application\Feed;
 
 use App\Infrastructure\Import\FeedObjectStorage;
+use App\Infrastructure\Import\CatalogClient;
 use App\Infrastructure\Import\FeedReader;
 use Doctrine\DBAL\Connection;
 
 final class FeedValidator
 {
-    public function __construct(private readonly Connection $db, private readonly FeedObjectStorage $storage, private readonly FeedReader $reader)
+    public function __construct(private readonly Connection $db, private readonly FeedObjectStorage $storage, private readonly FeedReader $reader, private readonly CatalogClient $catalog)
     {
     }
 
@@ -32,6 +33,8 @@ final class FeedValidator
             }
             $file = $dir.'/feed.'.$job['format'];
             $rows = 0;
+            $batch = [];
+            $accepted = $rejected = 0;
             $status = 'validated';
             try {
                 if (strlen($data)!==(int)$job['size_bytes'] || !hash_equals((string)$job['checksum'], hash('sha256',$data)) || !mb_check_encoding($data,'UTF-8')) {
@@ -44,6 +47,7 @@ final class FeedValidator
                     if ($row === [] || ++$rows > 1000) {
                         throw new \InvalidArgumentException('Invalid row or too many rows.');
                     }
+                    $batch[] = $row;
                 }
                 if ($rows === 0) {
                     throw new \InvalidArgumentException('Empty feed.');
@@ -56,8 +60,14 @@ final class FeedValidator
                 }
                 rmdir($dir);
             }
-            $db->executeStatement('UPDATE feed_jobs SET status=?,row_count=?,finished_at=now() WHERE id=?',[$status,$rows,$job['id']]);
-            return ['processed'=>1,'id'=>$job['id'],'status'=>$status,'rows'=>$rows];
+            if ($status === 'validated') {
+                $receipt = $this->catalog->import((string)$job['id'], (string)$job['merchant_id'], $batch);
+                $accepted = $receipt['accepted'];
+                $rejected = $receipt['rejected'];
+                $status = $rejected === 0 ? 'imported' : ($accepted === 0 ? 'failed' : 'partial');
+            }
+            $db->executeStatement('UPDATE feed_jobs SET status=?,row_count=?,accepted=?,rejected=?,finished_at=now() WHERE id=?',[$status,$rows,$accepted,$rejected,$job['id']]);
+            return ['processed'=>1,'id'=>$job['id'],'status'=>$status,'rows'=>$rows,'accepted'=>$accepted,'rejected'=>$rejected];
         });
         return $result;
     }

@@ -16,7 +16,8 @@
     "league/flysystem-aws-s3-v3": "^3.0",
     "symfony/messenger": "7.4.*",
     "symfony/amqp-messenger": "7.4.*",
-    "ext-amqp": "*"
+    "ext-amqp": "*",
+    "symfony/http-client": "7.4.*"
   },
   "repositories": [
     {

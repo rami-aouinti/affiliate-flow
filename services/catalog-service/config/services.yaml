@@ -22,3 +22,6 @@ services:
     arguments:
       $url: '%env(OIDC_JWKS_URL)%'
       $redisUrl: '%env(REDIS_URL)%'
+  App\Presentation\Http\ShadowBatchController:
+    arguments:
+      $secret: '%env(FEED_CATALOG_SECRET)%'
