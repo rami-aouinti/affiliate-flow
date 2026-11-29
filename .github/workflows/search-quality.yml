@@ -20,6 +20,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Start dependencies and legacy
         run: docker compose up -d --build --wait --wait-timeout 240 postgres rabbitmq api
+      - name: Migrate legacy database
+        run: docker compose exec -T api php bin/console app:migrate
       - name: Provision Search database
         run: bash scripts/provision-search-db.sh
       - name: Build Search
@@ -29,6 +31,9 @@ jobs:
           docker compose exec -T search-service php bin/console app:migrate
           docker compose exec -T search-service sh -c 'find src config bin public -name "*.php" -exec php -l {} \;'
           docker compose exec -T search-service composer validate --no-check-lock
+          docker compose exec -T search-service composer test
+          docker compose exec -T search-service composer analyse
+          docker compose exec -T search-service composer cs:check
           docker compose exec -T search-service php tests/projection-validation.php
           docker compose exec -T search-service php bin/console lint:container
           docker compose exec -T search-service php bin/console app:search:consume --limit=0
