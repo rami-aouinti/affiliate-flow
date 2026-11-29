@@ -16,6 +16,7 @@ services:
       FEED_S3_ACCESS_KEY: ${FEED_S3_ACCESS_KEY:-affiliate-local}
       FEED_S3_SECRET_KEY: ${FEED_S3_SECRET_KEY:-affiliate-local-storage-secret}
       FEED_S3_BUCKET: ${FEED_S3_BUCKET:-affiliate-feeds}
+      WEBHOOK_ALLOWED_HOSTS: ${WEBHOOK_ALLOWED_HOSTS:-}
       FEED_REMOTE_ALLOWED_HOSTS: ${FEED_REMOTE_ALLOWED_HOSTS:-}
       MERCURE_URL: ${MERCURE_URL:-}
       MERCURE_PUBLIC_URL: ${MERCURE_PUBLIC_URL:-http://localhost:3003/.well-known/mercure}

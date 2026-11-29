@@ -77,3 +77,6 @@ services:
     arguments:
       $url: '%env(CLICKHOUSE_URL)%'
       $password: '%env(CLICKHOUSE_PASSWORD)%'
+  App\Infrastructure\Messaging\WebhookTransport:
+    arguments:
+      $allowedHosts: '%env(WEBHOOK_ALLOWED_HOSTS)%'

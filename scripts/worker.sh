@@ -4,6 +4,7 @@ trap 'exit 0' TERM INT
 while true; do
     failed=0
     php bin/console app:feeds:schedule || failed=1
+    php bin/console app:webhooks:deliver || failed=1
     if [ "${FEED_MESSENGER:-0}" = 1 ]; then
         php bin/console app:feeds:dispatch || failed=1
     else

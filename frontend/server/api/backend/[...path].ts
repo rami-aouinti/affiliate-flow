@@ -2,8 +2,8 @@ export default defineEventHandler(async event => {
   const path = getRouterParam(event, 'path') || ''
   const method = getMethod(event)
   const uuid = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
-  const readPaths = new Set(['live/subscription', 'feed-sources', 'feeds', 'offers', 'search/advanced', 'publishers/me', 'reports/daily', 'campaigns'])
-  const writePaths = new Set(['feed-sources', 'feeds', 'tracking-links', 'campaigns'])
+  const readPaths = new Set(['webhooks', 'live/subscription', 'feed-sources', 'feeds', 'offers', 'search/advanced', 'publishers/me', 'reports/daily', 'campaigns'])
+  const writePaths = new Set(['webhooks', 'feed-sources', 'feeds', 'tracking-links', 'campaigns'])
   const allowedRead = readPaths.has(path)
     || /^admin\/(overview|merchants|publishers|campaigns|fraud|finance|catalog|audit|analytics|warehouse)$/.test(path)
     || new RegExp('^campaigns/' + uuid + '$').test(path)
@@ -11,7 +11,8 @@ export default defineEventHandler(async event => {
   const allowedWrite = writePaths.has(path)
     || new RegExp('^campaigns/' + uuid + '/(deposits|status)$').test(path)
     || new RegExp('^feed-sources/' + uuid + '/(pause|resume|run)$').test(path)
-  const allowed = (method === 'GET' && allowedRead) || (method === 'POST' && allowedWrite)
+  const webhookPause = new RegExp('^webhooks/' + uuid + '/pause$').test(path)
+  const allowed = (method === 'GET' && allowedRead) || (method === 'POST' && (allowedWrite || webhookPause))
   if (!allowed) throw createError({ statusCode: 404, statusMessage: 'Unsupported endpoint' })
   if (method === 'POST') requireOrigin(event)
   const headers: Record<string, string> = {}

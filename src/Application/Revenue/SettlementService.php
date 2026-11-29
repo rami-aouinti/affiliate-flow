@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Revenue;
 
 use App\Application\Partners\PartnerService;
+use App\Application\Webhook\Webhooks;
 use App\Infrastructure\Persistence\CampaignEventStore;
 use Doctrine\DBAL\Connection;
 
@@ -13,6 +14,7 @@ final class SettlementService
     public function __construct(
         private readonly Connection $db,
         private readonly CampaignEventStore $store,
+        private readonly Webhooks $webhooks,
     ) {
     }
 
@@ -105,5 +107,16 @@ final class SettlementService
                 'occurredAt' => (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format(DATE_ATOM),
             ] + $payload, JSON_THROW_ON_ERROR),
         ]);
+        if ('ClickSettled' === $type) {
+            $this->webhooks->enqueue((string) $payload['merchantId'], $id, [
+                'eventId' => $id,
+                'type' => $type,
+                'schemaVersion' => 1,
+                'clickId' => $payload['clickId'],
+                'campaignId' => $payload['campaignId'],
+                'chargeMinor' => $payload['chargeMinor'],
+                'currency' => $payload['currency'],
+            ]);
+        }
     }
 }
