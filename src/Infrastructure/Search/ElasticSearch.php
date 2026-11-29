@@ -65,7 +65,8 @@ final class ElasticSearch
             'mappings' => ['dynamic' => 'strict', 'properties' => [
                 'offer_id' => ['type' => 'keyword'],
                 'merchant_id' => ['type' => 'keyword'],
-                'title' => ['type' => 'text', 'fields' => ['autocomplete' => ['type' => 'search_as_you_type']]],
+                'title' => ['type' => 'text'],
+                'title_autocomplete' => ['type' => 'search_as_you_type'],
                 'ean' => ['type' => 'keyword'],
                 'price_minor' => ['type' => 'integer'],
                 'currency' => ['type' => 'keyword'],
@@ -78,6 +79,7 @@ final class ElasticSearch
     /** @param array<string, mixed> $row */
     public function index(array $row): void
     {
+        $row['title_autocomplete'] = $row['title'];
         $row['price_minor'] = (int) $row['price_minor'];
         $row['version'] = (int) $row['version'];
         $this->request('PUT', '/affiliate-offers/_doc/'.rawurlencode((string) $row['offer_id']).'?version='.$row['version'].'&version_type=external_gte', $row);
@@ -99,7 +101,7 @@ final class ElasticSearch
             'should' => [
                 ['term' => ['ean' => $query]],
                 ['match' => ['title' => ['query' => $query, 'fuzziness' => 'AUTO']]],
-                ['multi_match' => ['query' => $query, 'type' => 'bool_prefix', 'fields' => ['title.autocomplete', 'title.autocomplete._2gram', 'title.autocomplete._3gram']]],
+                ['multi_match' => ['query' => $query, 'type' => 'bool_prefix', 'fields' => ['title_autocomplete', 'title_autocomplete._2gram', 'title_autocomplete._3gram']]],
             ],
             'minimum_should_match' => 1,
         ]]];
@@ -109,6 +111,7 @@ final class ElasticSearch
             'size' => $limit,
             'from' => $offset,
             'track_total_hits' => true,
+            '_source' => ['excludes' => ['title_autocomplete']],
             'sort' => [['price_minor' => 'asc'], ['offer_id' => 'asc']],
             'aggs' => [
                 'merchants' => ['terms' => ['field' => 'merchant_id', 'size' => 20]],
