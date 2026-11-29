@@ -1,4 +1,8 @@
 <script setup lang="ts">
+const darkMode = ref(false)
+onMounted(() => { try { const saved = localStorage.getItem("affiliate-theme"); darkMode.value = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches } catch {} })
+function toggleTheme() { darkMode.value = !darkMode.value; try { localStorage.setItem("affiliate-theme", darkMode.value ? "dark" : "light") } catch {} }
+
 type Offer = { offer_id: string; merchant_id: string; title: string; ean: string | null; price_minor: number; currency: string }
 type Campaign = { id: string; name: string; status: string; balance_minor: number | string; cpc_minor: number; publisher_minor: number; stream_version: number }
 type Daily = { day: string; recorded: string; validated: string; rejected: string; settled: string; unfunded: string; amount_minor: string }
@@ -125,7 +129,7 @@ watch(merchantKey, () => { reportLoaded.value.merchant=false; campaigns.value = 
 watch(campaignId, () => { links.value = {}; campaign.value = null; depositKey.value = '' })
 </script>
 <template>
-  <v-app>
+  <v-app :theme="darkMode ? 'dark' : 'light'">
     <div class="workspace">
       <aside :class="['sidebar', {open:drawer}]">
         <div class="brand"><div class="brand-mark">A<span>↗</span></div><div>affiliate<span class="brand-accent">flow</span><small>PARTNER PLATFORM</small></div></div>
@@ -136,7 +140,7 @@ watch(campaignId, () => { links.value = {}; campaign.value = null; depositKey.va
       </aside>
       <div v-if="drawer" class="mobile-overlay" @click="drawer=false"></div>
       <main class="main-shell">
-        <header class="topbar"><button class="menu-button" aria-label="Toggle navigation" @click="drawer=!drawer">☰</button><div class="breadcrumbs">Workspace <span>/</span> <strong>{{ page.title }}</strong></div><div class="top-actions"><span class="environment"><span class="live-dot"></span> Local demo</span><v-btn v-if="session.authenticated" variant="outlined" size="small" @click="logout">Sign out</v-btn><v-btn v-else color="primary" size="small" @click="login">Sign in with SSO</v-btn><v-btn v-if="!session.authenticated" variant="text" size="small" @click="credentials=true">API key</v-btn><span class="profile-avatar">AF</span></div></header>
+        <header class="topbar"><button class="menu-button" aria-label="Toggle navigation" @click="drawer=!drawer">☰</button><div class="breadcrumbs">Workspace <span>/</span> <strong>{{ page.title }}</strong></div><div class="top-actions"><v-btn class="theme-toggle" variant="text" size="small" :aria-label="darkMode ? 'Activer le mode clair' : 'Activer le mode sombre'" :aria-pressed="darkMode" @click="toggleTheme">{{ darkMode ? '☀' : '☾' }}</v-btn><span class="environment"><span class="live-dot"></span> Local demo</span><v-btn v-if="session.authenticated" variant="outlined" size="small" @click="logout">Sign out</v-btn><v-btn v-else color="primary" size="small" @click="login">Sign in with SSO</v-btn><v-btn v-if="!session.authenticated" variant="text" size="small" @click="credentials=true">API key</v-btn><span class="profile-avatar">AF</span></div></header>
         <div class="content">
           <div class="page-heading"><div><div class="eyebrow">AFFILIATEFLOW / {{ tab.toUpperCase() }}</div><h1>{{ page.title }}</h1><p>{{ tab==='catalog' ? 'Discover products, compare merchant prices and create affiliate links.' : tab==='publisher' ? 'Understand click quality and track your publisher earnings.' : tab==='feeds' ? 'Upload and monitor your merchant product feeds.' : tab==='admin' ? 'Monitor platform operations and financial activity across all tenants.' : tab==='architecture' ? 'Découvre les services, l’infrastructure et les scénarios métier.' : 'Manage advertising budgets, campaign lifecycle and CPC performance.' }}</p></div><v-btn v-if="tab!=='catalog' && tab!=='admin' && tab!=='feeds' && tab!=='architecture'" color="primary" :disabled="busy || (tab==='publisher'?!publisherAccess:!merchantAccess)" @click="report(tab==='publisher'?'publisher':'merchant')">Refresh report ↗</v-btn></div>
           <v-alert v-if="error" type="error" variant="tonal" closable class="mb-5" @click:close="error=''">{{ error }}</v-alert>
