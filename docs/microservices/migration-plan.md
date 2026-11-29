@@ -40,3 +40,5 @@ Phase 2.4 evidence: API key and OAuth2 client credentials returned HTTP 200 on S
 Phase 2.5 evidence: live/ready up, anonymous 401 problem+json, API key and refreshed JWT success, projection parity OK. Phase 2.6 opt-in gateway read cutover implemented, default remains legacy. See [search-cutover.md](search-cutover.md). Local routing and rollback tests pending.
 
 Phase 2.6 evidence: all four Search routes via gateway returned 200 and X-Affiliate-Backend: search-service; frontend recreated, browser and rollback pending. Phase 2.7 initial independent integration workflow and Kubernetes manifests implemented; see [search operations](search-operations.md). CI execution and cluster verification pending.
+
+Phase 2.7: Kubernetes client dry-run passed for both deployments, service and HPA. Basic Search projection validation and Prometheus gauges added; runtime checks and CI pending.

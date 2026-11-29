@@ -29,12 +29,14 @@ jobs:
           docker compose exec -T search-service php bin/console app:migrate
           docker compose exec -T search-service sh -c 'find src config bin public -name "*.php" -exec php -l {} \;'
           docker compose exec -T search-service composer validate --no-check-lock
+          docker compose exec -T search-service php tests/projection-validation.php
           docker compose exec -T search-service php bin/console lint:container
           docker compose exec -T search-service php bin/console app:search:consume --limit=0
       - name: Start gateway and verify
         run: |
           docker compose -f compose.yaml -f compose.microservices.yaml --profile security --profile microservices up -d --wait --wait-timeout 180 search-service gateway
           bash scripts/search-smoke-test.sh
+          curl -fsS http://localhost:8097/metrics | grep '^affiliate_search_offers '
       - name: Logs
         if: failure()
         run: docker compose -f compose.yaml -f compose.microservices.yaml logs --tail=100
