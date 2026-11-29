@@ -2,8 +2,9 @@
 set -euo pipefail
 umask 077
 tmp=$(mktemp -d)
+remote_dir=''
 remote=''
-cleanup() { rm -rf "$tmp"; if [[ -n "$remote" ]]; then docker compose exec -T feed-import-service rm -f "$remote" || true; fi; }
+cleanup() { rm -rf "$tmp"; if [[ -n "$remote_dir" ]]; then docker compose exec -T feed-import-service rm -f "$remote_dir/update.csv" || true; docker compose exec -T feed-import-service rmdir "$remote_dir" || true; fi; }
 trap cleanup EXIT
 db() { docker compose exec -T postgres psql -X -qAt -v ON_ERROR_STOP=1 -U affiliate -d "$1" -c "$2"; }
 merchant=00000000-0000-4000-8000-000000000101
@@ -13,7 +14,8 @@ before=$(db affiliate_catalog "SELECT version FROM offers WHERE id='$offer'")
 oldprice=$(db affiliate_catalog "SELECT price_minor FROM offers WHERE id='$offer'")
 newprice=45900; if [[ $oldprice == 45900 ]]; then newprice=44900; fi
 sed "s/,49900,EUR,/,${newprice},EUR,/" fixtures/catalog.csv > "$tmp/update.csv"
-remote=$(docker compose exec -T feed-import-service mktemp /tmp/feed-update-XXXXXX.csv)
+remote_dir=$(docker compose exec -T feed-import-service mktemp -d /tmp/feed-update-XXXXXX)
+remote="$remote_dir/update.csv"
 docker compose exec -T feed-import-service sh -c 'cat > "$1"' sh "$remote" < "$tmp/update.csv"
 job=$(docker compose exec -T feed-import-service php bin/console app:feed:shadow submit "$remote" | jq -er .id)
 docker compose exec -T feed-import-service php bin/console app:feed:dispatch
