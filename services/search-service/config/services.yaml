@@ -34,3 +34,6 @@ services:
     arguments:
       $url: '%env(OIDC_JWKS_URL)%'
       $redisUrl: '%env(REDIS_URL)%'
+  App\Infrastructure\Observability\TelemetryExporter:
+    arguments:
+      $endpoint: '%env(OTEL_EXPORTER_OTLP_ENDPOINT)%'

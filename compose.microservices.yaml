@@ -16,6 +16,7 @@ services:
       OIDC_JWKS_URL: http://keycloak:8080/realms/affiliate-flow/protocol/openid-connect/certs
       OIDC_CLIENT_ID: affiliate-api
       REDIS_URL: tcp://redis:6379?timeout=0.25&read_write_timeout=0.25
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${SEARCH_OTEL_EXPORTER_OTLP_ENDPOINT:-}
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_USER: ${RABBITMQ_DEFAULT_USER:-affiliate}
       RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASS:-affiliate_local}
