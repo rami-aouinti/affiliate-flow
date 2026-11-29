@@ -47,6 +47,7 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       REDIS_URL: tcp://redis:6379?timeout=0.25&read_write_timeout=0.25
       AUTO_FRAUD: ${AUTO_FRAUD:-0}
+      ELASTICSEARCH_URL: ${ELASTICSEARCH_URL:-}
       DB_HOST: postgres
       DB_PORT: "5432"
       DB_NAME: ${POSTGRES_DB:-affiliate}
@@ -174,7 +175,31 @@ services:
     depends_on:
       - tempo
       - loki
+  elasticsearch:
+    profiles: [search, kibana]
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.5
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+    volumes:
+      - elasticdata:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s'"]
+      interval: 10s
+      timeout: 8s
+      retries: 20
+  kibana:
+    profiles: [kibana]
+    image: docker.elastic.co/kibana/kibana:8.17.5
+    environment:
+      ELASTICSEARCH_HOSTS: '["http://elasticsearch:9200"]'
+    ports: ["127.0.0.1:5601:5601"]
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
 volumes:
+  elasticdata:
   prometheusdata:
   grafanadata:
   keycloakdata:

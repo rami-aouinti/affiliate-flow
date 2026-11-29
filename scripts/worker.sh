@@ -9,6 +9,9 @@ while true; do
     for command in app:catalog:publish app:search:consume app:reporting:publish app:reporting:consume; do
         php bin/console "$command" --limit=100 || failed=1
     done
+    if [ -n "${ELASTICSEARCH_URL:-}" ]; then
+        php bin/console app:search:elastic:sync --limit=100 || failed=1
+    fi
     if [ "$failed" -eq 1 ]; then
         sleep 10
     else

@@ -12,6 +12,7 @@ services:
       APP_SECRET: local-only-change-me
       TRACKING_SECRET: ${TRACKING_SECRET:-local-development-tracking-secret-change-me}
       REDIS_URL: tcp://redis:6379?timeout=0.25&read_write_timeout=0.25
+      ELASTICSEARCH_URL: ${ELASTICSEARCH_URL:-}
       DB_HOST: postgres
       DB_PORT: "5432"
       DB_NAME: ${POSTGRES_DB:-affiliate}

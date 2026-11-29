@@ -55,3 +55,6 @@ services:
     arguments:
       $url: '%env(OIDC_JWKS_URL)%'
       $redisUrl: '%env(REDIS_URL)%'
+  App\Infrastructure\Search\ElasticSearch:
+    arguments:
+      $url: '%env(ELASTICSEARCH_URL)%'
