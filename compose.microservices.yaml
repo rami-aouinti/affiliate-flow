@@ -137,3 +137,22 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+  search-shadow-service:
+    profiles: [search-projection-shadow]
+    build: *search-build
+    environment: &search-projection-shadow-env
+      <<: *search-env
+      SEARCH_MODE: shadow
+      DB_NAME: affiliate_search_shadow
+      DB_USER: affiliate_search_shadow
+      DB_PASSWORD: ${SEARCH_PROJECTION_DB_PASSWORD:-}
+      DATABASE_URL: postgresql://affiliate_search_shadow:${SEARCH_PROJECTION_DB_PASSWORD:-}@postgres:5432/affiliate_search_shadow?serverVersion=16
+    ports: ["127.0.0.1:8104:8080"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 10

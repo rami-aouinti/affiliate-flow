@@ -1,3 +1,5 @@
+parameters:
+  env(SEARCH_MODE): 'live'
 services:
   _defaults:
     autowire: true
@@ -13,9 +15,11 @@ services:
       $host: '%env(RABBITMQ_HOST)%'
       $user: '%env(RABBITMQ_USER)%'
       $password: '%env(RABBITMQ_PASSWORD)%'
+      $mode: '%env(SEARCH_MODE)%'
   App\Infrastructure\Search\ElasticSearch:
     arguments:
       $url: '%env(SEARCH_ELASTICSEARCH_URL)%'
+      $mode: '%env(SEARCH_MODE)%'
   App\Presentation\Http\AdvancedSearchController:
     arguments:
       $secret: '%env(SEARCH_SHADOW_SECRET)%'

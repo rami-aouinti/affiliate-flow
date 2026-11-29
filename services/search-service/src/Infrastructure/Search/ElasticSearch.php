@@ -6,10 +6,16 @@ namespace App\Infrastructure\Search;
 
 final class ElasticSearch
 {
-    private const INDEX = 'affiliate-search-offers-v1';
+    private readonly string $indexName;
+    private readonly string $alias;
 
-    public function __construct(private readonly string $url)
+    public function __construct(private readonly string $url, string $mode = 'live')
     {
+        if (!in_array($mode, ['live', 'shadow'], true)) {
+            throw new \InvalidArgumentException('Invalid search mode.');
+        }
+        $this->alias = $mode === 'shadow' ? 'affiliate-search-shadow-offers' : 'affiliate-search-offers';
+        $this->indexName = $this->alias.'-v1';
     }
 
     public function enabled(): bool
@@ -51,7 +57,7 @@ final class ElasticSearch
     public function initialize(): void
     {
         try {
-            $this->request('GET', '/'.self::INDEX);
+            $this->request('GET', '/'.$this->indexName);
 
             return;
         } catch (\RuntimeException $exception) {
@@ -60,7 +66,7 @@ final class ElasticSearch
             }
         }
 
-        $this->request('PUT', '/'.self::INDEX, [
+        $this->request('PUT', '/'.$this->indexName, [
             'settings' => ['number_of_shards' => 1, 'number_of_replicas' => 0],
             'mappings' => ['dynamic' => 'strict', 'properties' => [
                 'offer_id' => ['type' => 'keyword'],
@@ -72,7 +78,7 @@ final class ElasticSearch
                 'currency' => ['type' => 'keyword'],
                 'version' => ['type' => 'integer'],
             ]],
-            'aliases' => ['affiliate-search-offers' => new \stdClass()],
+            'aliases' => [$this->alias => new \stdClass()],
         ]);
     }
 
@@ -82,7 +88,7 @@ final class ElasticSearch
         $row['title_autocomplete'] = $row['title'];
         $row['price_minor'] = (int) $row['price_minor'];
         $row['version'] = (int) $row['version'];
-        $this->request('PUT', '/affiliate-search-offers/_doc/'.rawurlencode((string) $row['offer_id']).'?version='.$row['version'].'&version_type=external_gte', $row);
+        $this->request('PUT', '/'.$this->alias.'/_doc/'.rawurlencode((string) $row['offer_id']).'?version='.$row['version'].'&version_type=external_gte', $row);
     }
 
     /** @return array<string, mixed> */
@@ -106,7 +112,7 @@ final class ElasticSearch
             'minimum_should_match' => 1,
         ]]];
 
-        return $this->request('POST', '/affiliate-search-offers/_search', [
+        return $this->request('POST', '/'.$this->alias.'/_search', [
             'query' => ['bool' => ['must' => $must, 'filter' => $filters]],
             'size' => $limit,
             'from' => $offset,
