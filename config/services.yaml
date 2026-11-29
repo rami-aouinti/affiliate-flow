@@ -80,3 +80,6 @@ services:
   App\Infrastructure\Messaging\WebhookTransport:
     arguments:
       $allowedHosts: '%env(WEBHOOK_ALLOWED_HOSTS)%'
+  App\Presentation\Http\WorkflowInternalController:
+    arguments:
+      $secret: '%env(WORKFLOW_SECRET)%'

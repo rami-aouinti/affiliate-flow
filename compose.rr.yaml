@@ -10,6 +10,7 @@ services:
     environment:
       APP_ENV: dev
       APP_SECRET: local-only-change-me
+      WORKFLOW_SECRET: ${WORKFLOW_SECRET:-}
       TRACKING_SECRET: ${TRACKING_SECRET:-local-development-tracking-secret-change-me}
       REDIS_URL: tcp://redis:6379?timeout=0.25&read_write_timeout=0.25
       FEED_S3_ENDPOINT: ${FEED_S3_ENDPOINT:-}

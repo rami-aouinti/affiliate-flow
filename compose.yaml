@@ -38,6 +38,7 @@ services:
     environment: &backend-env
       APP_ENV: ${APP_ENV:-dev}
       APP_SECRET: ${APP_SECRET:-local-only-change-me}
+      WORKFLOW_SECRET: ${WORKFLOW_SECRET:-}
       TRACKING_SECRET: ${TRACKING_SECRET:-local-development-tracking-secret-change-me}
       OIDC_ISSUER: http://localhost:8081/realms/affiliate-flow
       OIDC_INTROSPECTION_URL: http://keycloak:8080/realms/affiliate-flow/protocol/openid-connect/token/introspect
@@ -280,7 +281,30 @@ services:
       interval: 10s
       timeout: 5s
       retries: 20
+  temporal:
+    profiles: [temporal]
+    image: ${TEMPORAL_IMAGE:-temporalio/temporal:1.4.1}
+    command: ["server", "start-dev", "--ip", "0.0.0.0", "--db-filename", "/tmp/temporal/temporal.db"]
+    volumes:
+      - temporaldata:/tmp/temporal
+    ports:
+      - "127.0.0.1:8233:8233"
+      - "127.0.0.1:7233:7233"
+  temporal-worker:
+    profiles: [temporal]
+    build: ./workflow-worker
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+      BACKEND_URL: http://api:8080
+      WORKFLOW_SECRET: ${WORKFLOW_SECRET:-}
+    restart: unless-stopped
+    depends_on:
+      temporal:
+        condition: service_started
+      api:
+        condition: service_healthy
 volumes:
+  temporaldata:
   mercuredata:
   clickhousedata:
   feedstorage:

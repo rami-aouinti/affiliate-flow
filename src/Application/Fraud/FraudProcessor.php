@@ -18,12 +18,14 @@ final class FraudProcessor
     }
 
     /** @return array{settled: int, rejected: int, unfunded: int} */
-    public function process(int $limit): array
+    public function process(int $limit, ?string $clickId = null): array
     {
         $counts = ['settled' => 0, 'rejected' => 0, 'unfunded' => 0];
         for ($i = 0; $i < $limit; ++$i) {
-            $status = $this->db->transactional(function (Connection $db): ?string {
-                $click = $db->fetchAssociative("SELECT id, tracking_link_id, recorded_at FROM clicks WHERE status = 'recorded' ORDER BY recorded_at, id LIMIT 1 FOR UPDATE SKIP LOCKED");
+            $status = $this->db->transactional(function (Connection $db) use ($clickId): ?string {
+                $click = null === $clickId
+                    ? $db->fetchAssociative("SELECT id, tracking_link_id, recorded_at FROM clicks WHERE status = 'recorded' ORDER BY recorded_at, id LIMIT 1 FOR UPDATE SKIP LOCKED")
+                    : $db->fetchAssociative("SELECT id, tracking_link_id, recorded_at FROM clicks WHERE status = 'recorded' AND id = ? FOR UPDATE", [$clickId]);
                 if (false === $click) {
                     return null;
                 }
