@@ -14,6 +14,7 @@ services:
       retries: 20
   rabbitmq:
     image: rabbitmq:4-alpine
+    command: ["sh", "-c", "rabbitmq-plugins enable --offline rabbitmq_prometheus && exec rabbitmq-server"]
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-affiliate}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-affiliate_local}
@@ -116,7 +117,34 @@ services:
       timeout: 5s
       start_period: 180s
       retries: 18
+  prometheus:
+    profiles: [monitoring]
+    image: prom/prometheus:v3.1.0
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=2d"]
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheusdata:/prometheus
+  grafana:
+    profiles: [monitoring]
+    image: grafana/grafana:11.5.2
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-local-grafana-change-me}
+    ports:
+      - "127.0.0.1:3002:3000"
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafanadata:/var/lib/grafana
+  postgres-exporter:
+    profiles: [monitoring]
+    image: prometheuscommunity/postgres-exporter:v0.17.1
+    environment:
+      DATA_SOURCE_NAME: "postgresql://${POSTGRES_USER:-affiliate}:${POSTGRES_PASSWORD:-affiliate_local}@postgres:5432/${POSTGRES_DB:-affiliate}?sslmode=disable"
 volumes:
+  prometheusdata:
+  grafanadata:
   keycloakdata:
   pgdata:
   rabbitdata:
