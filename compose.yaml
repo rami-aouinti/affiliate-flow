@@ -69,6 +69,7 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD:-affiliate_local}
       DATABASE_URL: "postgresql://${POSTGRES_USER:-affiliate}:${POSTGRES_PASSWORD:-affiliate_local}@postgres:5432/${POSTGRES_DB:-affiliate}?serverVersion=16"
       MESSENGER_TRANSPORT_DSN: "amqp://${RABBITMQ_DEFAULT_USER:-affiliate}:${RABBITMQ_DEFAULT_PASS:-affiliate_local}@rabbitmq:5672/%2f/messages"
+      SEARCH_AUTH_SECRET: ${SEARCH_AUTH_SECRET:-}
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_USER: ${RABBITMQ_DEFAULT_USER:-affiliate}
       RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASS:-affiliate_local}

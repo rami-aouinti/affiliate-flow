@@ -9,6 +9,12 @@ services:
       APP_SECRET: ${SEARCH_SHADOW_SECRET:-}
       SEARCH_SHADOW_SECRET: ${SEARCH_SHADOW_SECRET:-}
       SEARCH_ELASTICSEARCH_URL: ${SEARCH_ELASTICSEARCH_URL:-}
+      SEARCH_AUTH_SECRET: ${SEARCH_AUTH_SECRET:-}
+      SEARCH_AUTH_URL: http://api:8080/internal/authorization/search
+      OIDC_ISSUER: http://localhost:8081/realms/affiliate-flow
+      OIDC_JWKS_URL: http://keycloak:8080/realms/affiliate-flow/protocol/openid-connect/certs
+      OIDC_CLIENT_ID: affiliate-api
+      REDIS_URL: tcp://redis:6379?timeout=0.25&read_write_timeout=0.25
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_USER: ${RABBITMQ_DEFAULT_USER:-affiliate}
       RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASS:-affiliate_local}

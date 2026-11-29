@@ -32,3 +32,5 @@ Phase 2 live queue instructions: [search-live.md](search-live.md). Phase 1 user 
 Phase 2.1 evidence: 3 newly imported events published and processed, zero failures, projection parity OK (2026-11-29). Phase 2.2: dedicated Elasticsearch index and durable indexing backlog implemented; local validation pending. See [search-elasticsearch.md](search-elasticsearch.md).
 
 Phase 2.2 validated locally: 14 indexed documents, zero pending, fuzzy smartfone returned 5 offers and price/merchant facets. Phase 2.3 implemented: [comparison and price history](search-comparison.md), local validation pending.
+
+Phase 2.3 evidence: 14 historical snapshots, 5 merchant names, comparison and historical timestamp endpoints returned correct data. Phase 2.4 initial public-compatible authorization implemented; see [search-security.md](search-security.md). Validation pending.

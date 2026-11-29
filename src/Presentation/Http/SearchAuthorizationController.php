@@ -1,0 +1,29 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Presentation\Http;
+
+use App\Infrastructure\Security\PartnerAuthorization;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Routing\Attribute\Route;
+
+final class SearchAuthorizationController
+{
+    public function __construct(private readonly PartnerAuthorization $authorization, private readonly string $secret)
+    {
+    }
+
+    #[Route('/internal/authorization/search', methods: ['POST'])]
+    public function authorize(Request $request): JsonResponse
+    {
+        if (strlen($this->secret) < 32 || !hash_equals($this->secret, $request->headers->get('X-Search-Auth-Secret', ''))) {
+            return new JsonResponse(['detail' => 'Unauthorized.'], 401);
+        }
+
+        $id = $this->authorization->resolve($request, 'publisher', 'offers:read');
+
+        return null === $id ? new JsonResponse(['detail' => 'Invalid publisher credentials.'], 401) : new JsonResponse(['publisherId' => $id], 200, ['Cache-Control' => 'no-store']);
+    }
+}

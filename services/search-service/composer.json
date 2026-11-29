@@ -8,7 +8,10 @@
     "symfony/console": "7.4.*",
     "symfony/yaml": "7.4.*",
     "doctrine/dbal": "^4.3",
-    "doctrine/doctrine-bundle": "^2.18"
+    "doctrine/doctrine-bundle": "^2.18",
+    "firebase/php-jwt": "^7.2.2",
+    "predis/predis": "^3.0",
+    "symfony/http-client": "7.4.*"
   },
   "repositories": [
     {

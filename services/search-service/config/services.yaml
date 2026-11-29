@@ -22,3 +22,15 @@ services:
   App\Presentation\Http\ProductComparisonController:
     arguments:
       $secret: '%env(SEARCH_SHADOW_SECRET)%'
+  App\Infrastructure\Security\SearchAuthorization:
+    arguments:
+      $url: '%env(SEARCH_AUTH_URL)%'
+      $secret: '%env(SEARCH_AUTH_SECRET)%'
+  App\Infrastructure\Security\JwtVerifier:
+    arguments:
+      $issuer: '%env(OIDC_ISSUER)%'
+      $audience: '%env(OIDC_CLIENT_ID)%'
+  App\Infrastructure\Security\JwksProvider:
+    arguments:
+      $url: '%env(OIDC_JWKS_URL)%'
+      $redisUrl: '%env(REDIS_URL)%'

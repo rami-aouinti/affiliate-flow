@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Presentation\Http;
 
 use App\Infrastructure\Search\ElasticSearch;
+use App\Infrastructure\Security\SearchAuthorization;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
@@ -13,14 +14,18 @@ final class AdvancedSearchController
 {
     public function __construct(
         private readonly string $secret,
+        private readonly SearchAuthorization $authorization,
         private readonly ElasticSearch $elastic,
     ) {
     }
 
+    #[Route('/api/v1/search/advanced', methods: ['GET'])]
     #[Route('/internal/search/advanced', methods: ['GET'])]
     public function search(Request $request): JsonResponse
     {
-        if (strlen($this->secret) < 32 || !hash_equals($this->secret, $request->headers->get('X-Search-Shadow-Secret', ''))) {
+        if (str_starts_with($request->getPathInfo(), '/api/v1/')) {
+            $this->authorization->requirePublisher($request);
+        } elseif (strlen($this->secret) < 32 || !hash_equals($this->secret, $request->headers->get('X-Search-Shadow-Secret', ''))) {
             return new JsonResponse(['detail' => 'Unauthorized.'], 401);
         }
 

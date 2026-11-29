@@ -7,13 +7,14 @@ namespace App\Presentation\Http;
 use App\Application\Search\OfferSearch;
 use App\Application\Search\SearchProjection;
 use Doctrine\DBAL\Connection;
+use App\Infrastructure\Security\SearchAuthorization;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
 
 final class ShadowSearchController
 {
-    public function __construct(private readonly Connection $db, private readonly OfferSearch $search, private readonly SearchProjection $projection, private readonly string $secret)
+    public function __construct(private readonly Connection $db, private readonly OfferSearch $search, private readonly SearchProjection $projection, private readonly string $secret, private readonly SearchAuthorization $authorization)
     {
     }
 
@@ -53,10 +54,13 @@ final class ShadowSearchController
         }
     }
 
+    #[Route('/api/v1/offers', methods: ['GET'])]
     #[Route('/internal/search/offers', methods: ['GET'])]
     public function offers(Request $request): JsonResponse
     {
-        if (!$this->authorized($request)) {
+        if (str_starts_with($request->getPathInfo(), '/api/v1/')) {
+            $this->authorization->requirePublisher($request);
+        } elseif (!$this->authorized($request)) {
             return new JsonResponse(['detail' => 'Unauthorized.'], 401);
         }
 
