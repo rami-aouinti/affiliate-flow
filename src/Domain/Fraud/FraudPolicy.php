@@ -7,20 +7,20 @@ namespace App\Domain\Fraud;
 final class FraudPolicy
 {
     /** @return array{score: int, accepted: bool, rules: list<string>} */
-    public function assess(int $recent, int $minute): array
+    public function assess(int $recent, int $minute, int $repeatLimit = 1, int $minuteLimit = 10, int $repeatWeight = 60, int $minuteWeight = 60, int $threshold = 60): array
     {
         $score = 0;
         $rules = [];
-        if ($recent >= 1) {
-            $score += 60;
+        if ($recent >= $repeatLimit) {
+            $score += $repeatWeight;
             $rules[] = 'rapid_repeat';
         }
 
-        if ($minute >= 10) {
-            $score += 60;
+        if ($minute >= $minuteLimit) {
+            $score += $minuteWeight;
             $rules[] = 'link_velocity';
         }
 
-        return ['score' => min(100, $score), 'accepted' => $score < 60, 'rules' => $rules];
+        return ['score' => min(100, $score), 'accepted' => $score < $threshold, 'rules' => $rules];
     }
 }

@@ -5,7 +5,7 @@ export default defineEventHandler(async event => {
   const readPaths = new Set(['webhooks', 'live/subscription', 'feed-sources', 'feeds', 'offers', 'search/advanced', 'publishers/me', 'reports/daily', 'campaigns'])
   const writePaths = new Set(['webhooks', 'feed-sources', 'feeds', 'tracking-links', 'campaigns'])
   const allowedRead = readPaths.has(path)
-    || /^admin\/(overview|merchants|publishers|campaigns|fraud|finance|catalog|audit|analytics|warehouse)$/.test(path)
+    || /^admin\/(overview|merchants|publishers|campaigns|fraud|finance|catalog|audit|analytics|warehouse|risk)$/.test(path)
     || new RegExp('^campaigns/' + uuid + '$').test(path)
     || /^products\/[0-9]{13}\/(compare|price-history)$/.test(path)
   const allowedWrite = writePaths.has(path)
