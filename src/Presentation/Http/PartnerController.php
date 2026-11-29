@@ -12,8 +12,10 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class PartnerController
 {
-    public function __construct(private readonly PartnerService $partners)
-    {
+    public function __construct(
+        private readonly PartnerService $partners,
+        private readonly PartnerAuthorization $authorization,
+    ) {
     }
 
     #[Route('/api/v1/campaigns', methods: ['GET'])]
