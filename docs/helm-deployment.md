@@ -1,0 +1,4 @@
+# Helm starter
+helm lint infra/helm/affiliate-flow
+helm template affiliate infra/helm/affiliate-flow --namespace affiliate-flow
+The chart deploys the RoadRunner API and optionally the existing polling worker, with external secrets, probes, resource requests/limits and optional HPA. It does not provision PostgreSQL, RabbitMQ, Keycloak, Redis, frontend, ingress, ClickHouse or Mercure. Supply reachable endpoints and all backend environment variables through an existing Secret; run migrations separately before rollout. Worker defaults off; if FEED_MESSENGER=1 provision a consumer separately. No production cluster deployment or Helm lint has been performed here.

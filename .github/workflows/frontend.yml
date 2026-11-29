@@ -1,0 +1,27 @@
+name: Frontend build
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Nuxt production image
+        run: docker compose --profile frontend build frontend
+      - name: Start frontend for smoke test
+        run: docker run -d --name affiliate-web -p 127.0.0.1:3000:3000 affiliate-flow-frontend:latest
+      - name: HTTP smoke test
+        run: curl --retry 20 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:3000/ -o /tmp/frontend.html
+      - name: Logs
+        if: failure()
+        run: docker logs affiliate-web || true
+      - name: Cleanup
+        if: always()
+        run: docker rm -f affiliate-web || true

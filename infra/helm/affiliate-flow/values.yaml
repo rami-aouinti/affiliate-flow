@@ -1,0 +1,20 @@
+image:
+  repository: affiliate-flow-rr
+  tag: local
+  pullPolicy: Never
+existingSecret: affiliate-backend-env
+replicaCount: 1
+worker:
+  enabled: false
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 3
+  targetCPUUtilizationPercentage: 70
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
