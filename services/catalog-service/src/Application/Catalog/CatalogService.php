@@ -34,6 +34,10 @@ final class CatalogService
         }
 
         return $this->db->transactional(function (Connection $db) use ($merchantId, $external, $title, $url, $price, $ean): string {
+            if ($merchantId !== '00000000-0000-4000-8000-000000000101'
+                && 'active' !== $db->fetchOne('SELECT mode FROM catalog_import_control WHERE singleton=true FOR SHARE')) {
+                throw new \RuntimeException('Catalog production writes are paused.');
+            }
             // Serialize catalog writes per merchant, including insertion of previously unseen offers.
             $merchantName = $db->fetchOne('SELECT name FROM merchants WHERE id = ? FOR UPDATE', [$merchantId]);
             if (false === $merchantName) {
