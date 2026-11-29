@@ -64,3 +64,5 @@ Phase 3.7.3 local evidence: distributed job imported 3/3, receipt matches job ID
 Phase 3.7.4 local evidence: price 49900 to 45900, version 1 to 2, both history snapshots and smoke test passed. Phase 3.7.5 isolated Catalog/Search event projection implemented; see [catalog-search-shadow.md](catalog-search-shadow.md). Runtime validation pending.
 
 Phase 3.7.5 local evidence: four events processed, three ES documents, fuzzy query returned 45900/version 2, SQL history parity, replay four duplicates and zero indexed. ES outage recovered from pending backlog. Phase 3.8.1 persistent application write fence implemented; see [catalog-write-fence.md](catalog-write-fence.md). No authority transfer.
+
+Phase 3.8.1 evidence: paused CLI import blocked, legacy resumed, all four parity checks passed. Phase 3.8.2 merchant scope permission probes and Keycloak provisioning implemented; see [catalog-write-security.md](catalog-write-security.md). No real writes enabled.

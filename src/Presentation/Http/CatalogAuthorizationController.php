@@ -22,7 +22,15 @@ final class CatalogAuthorizationController
             return new JsonResponse(['detail' => 'Unauthorized.'], 401);
         }
 
-        $id = $this->authorization->resolve($request, 'merchant', 'campaigns:read');
+        $scope = $request->headers->get('X-Catalog-Required-Scope', 'campaigns:read');
+        if (!in_array($scope, ['campaigns:read', 'catalog:read', 'catalog:write', 'feeds:read', 'feeds:write'], true)) {
+            return new JsonResponse(['detail' => 'Unsupported scope.'], 400);
+        }
+        if (in_array($scope, ['catalog:write', 'feeds:write'], true) && !$request->headers->has('Authorization')) {
+            return new JsonResponse(['detail' => 'Bearer token required.'], 401);
+        }
+
+        $id = $this->authorization->resolve($request, 'merchant', $scope);
 
         return null === $id ? new JsonResponse(['detail' => 'Invalid merchant credentials.'], 401) : new JsonResponse(['merchantId' => $id], 200, ['Cache-Control' => 'no-store']);
     }

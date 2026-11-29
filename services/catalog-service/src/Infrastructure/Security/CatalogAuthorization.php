@@ -17,9 +17,12 @@ final class CatalogAuthorization
     {
     }
 
-    public function requireMerchant(Request $request): string
+    public function requireMerchant(Request $request, string $scope = 'campaigns:read'): string
     {
-        $headers = ['X-Catalog-Auth-Secret' => $this->secret];
+        if (!in_array($scope, ['campaigns:read', 'catalog:read', 'catalog:write', 'feeds:read', 'feeds:write'], true)) {
+            throw new \LogicException('Unsupported merchant scope.');
+        }
+        $headers = ['X-Catalog-Auth-Secret' => $this->secret, 'X-Catalog-Required-Scope' => $scope];
         if ($request->headers->has('Authorization')) {
             $header = $request->headers->get('Authorization', '');
             $identity = preg_match('/^Bearer ([^\s]+)$/iD', $header, $matches) ? $this->jwt->verify($matches[1]) : null;
@@ -27,12 +30,15 @@ final class CatalogAuthorization
                 throw new UnauthorizedHttpException('Bearer', 'Invalid bearer token.');
             }
 
-            if (!in_array('merchant', $identity['roles'], true) || !in_array('campaigns:read', $identity['scopes'], true)) {
+            if (!in_array('merchant', $identity['roles'], true) || !in_array($scope, $identity['scopes'], true)) {
                 throw new AccessDeniedHttpException('Required role or scope missing.');
             }
 
             $headers['Authorization'] = $header;
         } else {
+            if (in_array($scope, ['catalog:write', 'feeds:write'], true)) {
+                throw new UnauthorizedHttpException('Bearer', 'Bearer token required for writes.');
+            }
             $key = $request->headers->get('X-Api-Key', '');
             if ('' === $key || strlen($key) > 1024) {
                 throw new UnauthorizedHttpException('Bearer', 'Merchant credentials required.');
