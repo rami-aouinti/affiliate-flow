@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Console;
 
-use App\Infrastructure\Import\FeedObjectStorage;
+use AffiliateFlow\Core\Infrastructure\Storage\FeedObjectStorage;
 use App\Application\Feed\FeedValidator;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\Console\Attribute\AsCommand;

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Feed;
 
-use App\Infrastructure\Import\FeedObjectStorage;
+use AffiliateFlow\Core\Infrastructure\Storage\FeedObjectStorage;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;

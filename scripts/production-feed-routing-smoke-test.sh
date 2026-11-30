@@ -2,7 +2,7 @@
 set -euo pipefail
 feed=http://localhost:8103/api/v1/feeds
 catalog=http://localhost:8099/internal/catalog/production-batch
-check() { local expected=$1; shift; local actual; actual=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$@"); [[ "$actual" == "$expected" ]] || { echo "Expected $expected, got $actual" >&2; exit 1; }; }
+check() { local expected=$1; shift; local actual; actual=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$@"); [[ "$actual" == "$expected" ]] || { echo "Expected $expected, got $actual for ${*: -1}" >&2; exit 1; }; }
 check 401 "$feed"
 check 401 -X POST "$feed"
 check 401 "$feed/00000000-0000-4000-8000-000000000101"

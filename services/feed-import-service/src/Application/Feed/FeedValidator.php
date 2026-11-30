@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Feed;
 
-use App\Infrastructure\Import\FeedObjectStorage;
+use AffiliateFlow\Core\Infrastructure\Storage\FeedObjectStorage;
 use App\Infrastructure\Import\CatalogClient;
 use App\Infrastructure\Import\FeedReader;
 use Doctrine\DBAL\Connection;

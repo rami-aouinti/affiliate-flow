@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Console;
 
 use App\Application\Feed\MerchantFeedJobs;
-use App\Infrastructure\Import\RemoteFeedFetcher;
+use AffiliateFlow\Core\Http\RemoteFeedFetcher;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
