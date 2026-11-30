@@ -8,7 +8,7 @@ use AffiliateFlow\Core\Http\HttpClientFactory;
 
 final class CatalogClient
 {
-    public function __construct(private readonly string $url, private readonly string $secret, private readonly ?ServiceTokenProvider $tokens = null, private readonly string $authMode = 'shared', private readonly string $productionUrl = '')
+    public function __construct(private readonly string $url, private readonly string $secret, private readonly ?ServiceTokenProvider $tokens = null, private readonly string $authMode = 'shared', private readonly string $productionUrl = '', private readonly ?\App\Infrastructure\Grpc\CatalogGrpcTransport $grpc = null, private readonly string $transport = 'rest')
     {
     }
 
@@ -17,6 +17,11 @@ final class CatalogClient
      */
     public function import(string $id, string $merchant, array $rows): array
     {
+        if ($this->transport==='grpc') {
+            if ($this->grpc===null||$this->authMode!=='oauth') { throw new \RuntimeException('gRPC requires OAuth and a configured transport.'); }
+            return $this->grpc->import($id,$merchant,$rows);
+        }
+        if ($this->transport!=='rest') { throw new \RuntimeException('Invalid Catalog transport.'); }
         if ($this->authMode !== 'oauth' && ($this->authMode !== 'shared' || strlen($this->secret)<32)) {
             throw new \RuntimeException('Catalog integration not configured.');
         }

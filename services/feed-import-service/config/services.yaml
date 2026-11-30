@@ -1,10 +1,14 @@
+parameters:
+  env(FEED_CATALOG_TRANSPORT): 'rest'
+  env(FEED_GRPC_TARGET): 'catalog-grpc:9001'
+  env(FEED_GRPC_INSECURE_LOCAL): '0'
 services:
   _defaults:
     autowire: true
     autoconfigure: true
   App\:
     resource: '../src/'
-    exclude: ['../src/Kernel.php', '../src/Infrastructure/Import/RemoteFeedFetcher.php', '../src/Infrastructure/Import/FeedObjectStorage.php', '../src/Infrastructure/Security/ApiExceptionSubscriber.php', '../src/Infrastructure/Messaging/ValidateFeed.php']
+    exclude: ['../src/Kernel.php', '../src/Infrastructure/Grpc/CatalogImportStub.php', '../src/Infrastructure/Import/RemoteFeedFetcher.php', '../src/Infrastructure/Import/FeedObjectStorage.php', '../src/Infrastructure/Security/ApiExceptionSubscriber.php', '../src/Infrastructure/Messaging/ValidateFeed.php']
   AffiliateFlow\Core\Infrastructure\Storage\FeedObjectStorage:
     arguments:
       $endpoint: '%env(FEED_S3_ENDPOINT)%'
@@ -17,6 +21,7 @@ services:
       $secret: '%env(FEED_CATALOG_SECRET)%'
       $authMode: '%env(FEED_CATALOG_AUTH_MODE)%'
       $productionUrl: '%env(FEED_PRODUCTION_CATALOG_URL)%'
+      $transport: '%env(FEED_CATALOG_TRANSPORT)%'
   App\Infrastructure\Import\ServiceTokenProvider:
     arguments:
       $url: '%env(FEED_TOKEN_URL)%'
@@ -45,3 +50,7 @@ services:
   App\Infrastructure\Import\RemoteFeedFetcher: '@AffiliateFlow\Core\Http\RemoteFeedFetcher'
   AffiliateFlow\Core\Application\Port\TokenProvider: '@App\Infrastructure\Import\ServiceTokenProvider'
   AffiliateFlow\Core\Application\Port\ObjectStorage: '@AffiliateFlow\Core\Infrastructure\Storage\FeedObjectStorage'
+  App\Infrastructure\Grpc\CatalogGrpcTransport:
+    arguments:
+      $target: '%env(FEED_GRPC_TARGET)%'
+      $insecureLocal: '%env(FEED_GRPC_INSECURE_LOCAL)%'

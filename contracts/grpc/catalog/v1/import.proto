@@ -1,0 +1,11 @@
+syntax = "proto3";
+package affiliate.catalog.v1;
+option php_namespace = "AffiliateFlow\\Rpc\\Catalog\\V1";
+option php_metadata_namespace = "AffiliateFlow\\Rpc\\Metadata";
+service CatalogImport { rpc ImportBatch(ImportBatchRequest) returns (ImportBatchResponse); }
+message ImportBatchRequest {
+  string job_id = 1;
+  string merchant_id = 2;
+  bytes rows_json = 3;
+}
+message ImportBatchResponse { uint32 accepted = 1; uint32 rejected = 2; }

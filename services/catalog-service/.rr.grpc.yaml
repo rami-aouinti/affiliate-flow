@@ -1,0 +1,14 @@
+version: "3"
+server:
+  command: "php bin/grpc-worker.php"
+grpc:
+  listen: "tcp://0.0.0.0:9001"
+  proto:
+    - "proto/import.proto"
+  pool:
+    num_workers: 1
+    max_jobs: 100
+    allocate_timeout: 30s
+logs:
+  mode: production
+  level: warn

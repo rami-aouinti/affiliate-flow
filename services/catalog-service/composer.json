@@ -17,7 +17,9 @@
     "predis/predis": "^3",
     "symfony/http-client": "7.4.*",
     "open-telemetry/exporter-otlp": "^1.0",
-    "php-http/guzzle7-adapter": "^1.0"
+    "php-http/guzzle7-adapter": "^1.0",
+    "google/protobuf": "^4.0",
+    "spiral/roadrunner-grpc": "^3.0"
   },
   "repositories": [
     {
@@ -30,7 +32,8 @@
   ],
   "autoload": {
     "psr-4": {
-      "App\\": "src/"
+      "App\\": "src/",
+      "AffiliateFlow\\Rpc\\": "generated/AffiliateFlow/Rpc/"
     }
   },
   "description": "Independent catalog shadow write model",

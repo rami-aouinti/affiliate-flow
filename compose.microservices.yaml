@@ -104,6 +104,7 @@ services:
     build: &feed-shadow-build
       context: .
       dockerfile: services/feed-import-service/Dockerfile
+      target: ${FEED_BUILD_TARGET:-default}
     environment: &feed-shadow-env
       APP_ENV: dev
       APP_SECRET: ${FEED_APP_SECRET:-local-feed-shadow-only}
@@ -120,6 +121,9 @@ services:
       FEED_CATALOG_AUTH_MODE: ${FEED_CATALOG_AUTH_MODE:-shared}
       FEED_OAUTH_CLIENT_SECRET: ${FEED_OAUTH_CLIENT_SECRET:-}
       FEED_TOKEN_URL: http://keycloak:8080/realms/affiliate-flow/protocol/openid-connect/token
+      FEED_CATALOG_TRANSPORT: ${FEED_CATALOG_TRANSPORT:-rest}
+      FEED_GRPC_TARGET: catalog-grpc:9001
+      FEED_GRPC_INSECURE_LOCAL: ${FEED_GRPC_INSECURE_LOCAL:-0}
       FEED_SCHEDULER_ENABLED: ${FEED_SCHEDULER_ENABLED:-0}
       FEED_REMOTE_ALLOWED_HOSTS: ${FEED_REMOTE_ALLOWED_HOSTS:-}
       FEED_PRODUCTION_ENABLED: ${FEED_PRODUCTION_ENABLED:-0}
@@ -215,3 +219,11 @@ services:
     volumes:
       - ./services/feed-import-service/docs/openapi.yaml:/spec/openapi.yaml:ro
     ports: ["127.0.0.1:8106:8080"]
+  catalog-grpc:
+    profiles: [grpc]
+    build: *catalog-build
+    environment: *catalog-env
+    command: ["rr","serve","-c",".rr.grpc.yaml"]
+    depends_on:
+      catalog-service:
+        condition: service_healthy

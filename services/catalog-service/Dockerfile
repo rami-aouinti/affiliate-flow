@@ -6,6 +6,8 @@ WORKDIR /workspace/services/catalog-service
 COPY packages/affiliate-core-bundle /workspace/packages/affiliate-core-bundle
 COPY services/catalog-service/ ./
 COPY fixtures/catalog.csv fixtures/catalog.csv
+COPY contracts/grpc/catalog/v1/import.proto proto/import.proto
+RUN apk add --no-cache protobuf && mkdir -p generated && protoc -I proto --php_out=generated proto/import.proto
 ENV COMPOSER_ALLOW_SUPERUSER=1
 RUN composer install --no-interaction --prefer-dist --no-progress --no-scripts
 EXPOSE 8080
