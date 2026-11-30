@@ -18,6 +18,16 @@ final class AffiliateCoreExtension extends Extension
         if ($config['problem_details']) {
             $container->register(ApiExceptionSubscriber::class)->addTag('kernel.event_subscriber');
         }
+        if ($config['observability']['logging'] || $config['observability']['tracing']) {
+            $container->register('affiliate_core.monolog',\Monolog\Logger::class)
+                ->setFactory([\AffiliateFlow\Core\Infrastructure\Logging\MonologFactory::class,'create'])
+                ->setArguments([$config['observability']['service_name']]);
+            $container->register(\AffiliateFlow\Core\Infrastructure\Observability\PsrLoggerAdapter::class)
+                ->setArguments([new \Symfony\Component\DependencyInjection\Reference('affiliate_core.monolog')]);
+            $container->register(\AffiliateFlow\Core\Infrastructure\Observability\RequestTelemetrySubscriber::class)
+                ->setArguments([new \Symfony\Component\DependencyInjection\Reference(\AffiliateFlow\Core\Infrastructure\Observability\PsrLoggerAdapter::class),$config['observability']['service_name'],$config['observability']['tracing']])
+                ->addTag('kernel.event_subscriber');
+        }
         $container->register(HealthChecks::class)->setPublic(true);
         $container->register(HttpClientFactory::class)->setPublic(true);
         $container->register(\AffiliateFlow\Core\Infrastructure\Time\SystemClock::class);

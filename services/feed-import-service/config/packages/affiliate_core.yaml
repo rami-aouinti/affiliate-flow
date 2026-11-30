@@ -1,0 +1,5 @@
+affiliate_core:
+  observability:
+    logging: true
+    tracing: true
+    service_name: feed-import-service

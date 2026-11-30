@@ -14,6 +14,11 @@ final class Configuration implements ConfigurationInterface
         $tree=new TreeBuilder('affiliate_core');
         $tree->getRootNode()->children()
             ->booleanNode('problem_details')->defaultTrue()->end()
+            ->arrayNode('observability')->addDefaultsIfNotSet()->children()
+                ->booleanNode('logging')->defaultFalse()->end()
+                ->booleanNode('tracing')->defaultFalse()->end()
+                ->scalarNode('service_name')->defaultValue('affiliate-service')->end()
+            ->end()->end()
             ->arrayNode('resilience')->addDefaultsIfNotSet()->children()
                 ->integerNode('initial_delay_ms')->min(1)->defaultValue(1000)->end()
                 ->integerNode('max_delay_ms')->min(1)->defaultValue(300000)->end()

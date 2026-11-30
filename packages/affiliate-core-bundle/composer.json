@@ -7,7 +7,10 @@
     "symfony/dependency-injection": "^7.4",
     "symfony/http-client": "^7.4",
     "symfony/config": "^7.4",
-    "psr/log": "^3.0"
+    "psr/log": "^3.0",
+    "monolog/monolog": "^3.0",
+    "open-telemetry/api": "^1.0",
+    "open-telemetry/sdk": "^1.0"
   },
   "autoload": {
     "psr-4": {
@@ -23,15 +26,16 @@
     "ext-amqp": "RabbitMQ publisher",
     "league/flysystem-aws-s3-v3": "Object storage",
     "ext-grpc": "Native gRPC client transport",
-    "grpc/grpc": "Generated PHP gRPC stubs"
+    "grpc/grpc": "Generated PHP gRPC stubs",
+    "open-telemetry/exporter-otlp": "OTLP exporter for SDK autoconfiguration",
+    "php-http/guzzle7-adapter": "PSR HTTP client for OTLP"
   },
   "require-dev": {
     "phpunit/phpunit": "^12.0",
     "phpstan/phpstan": "^2.1",
     "deptrac/deptrac": "^2.0",
     "predis/predis": "^3.0",
-    "doctrine/dbal": "^4.3",
-    "monolog/monolog": "^3.0"
+    "doctrine/dbal": "^4.3"
   },
   "scripts": {
     "test": [
