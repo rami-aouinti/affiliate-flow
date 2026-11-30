@@ -4,7 +4,7 @@ services:
     autoconfigure: true
   App\:
     resource: '../src/'
-    exclude: ['../src/Kernel.php', '../src/Infrastructure/Grpc/', '../src/Infrastructure/Security/ApiExceptionSubscriber.php', '../src/Infrastructure/Security/JwtVerifier.php', '../src/Infrastructure/Security/JwksProvider.php']
+    exclude: ['../src/Kernel.php', '../src/Infrastructure/Grpc/', '../src/Infrastructure/Security/JwtVerifier.php', '../src/Infrastructure/Security/JwksProvider.php']
   App\Infrastructure\Messaging\CatalogPublisher:
     arguments:
       $host: '%env(RABBITMQ_HOST)%'

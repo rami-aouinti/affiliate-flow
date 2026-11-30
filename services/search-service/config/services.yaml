@@ -6,7 +6,7 @@ services:
     autoconfigure: true
   App\:
     resource: '../src/'
-    exclude: ['../src/Kernel.php', '../src/Infrastructure/Security/ApiExceptionSubscriber.php', '../src/Infrastructure/Security/JwtVerifier.php', '../src/Infrastructure/Security/JwksProvider.php']
+    exclude: ['../src/Kernel.php', '../src/Infrastructure/Security/JwtVerifier.php', '../src/Infrastructure/Security/JwksProvider.php']
   App\Presentation\Http\ShadowSearchController:
     arguments:
       $secret: '%env(SEARCH_SHADOW_SECRET)%'

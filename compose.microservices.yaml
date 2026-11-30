@@ -72,6 +72,13 @@ services:
       dockerfile: services/catalog-service/Dockerfile
     environment: &catalog-env
       APP_ENV: dev
+      OTEL_PHP_AUTOLOAD_ENABLED: ${CORE_OTEL_ENABLED:-false}
+      OTEL_SERVICE_NAME: affiliate-catalog
+      OTEL_TRACES_EXPORTER: ${CORE_OTEL_TRACES_EXPORTER:-none}
+      OTEL_METRICS_EXPORTER: none
+      OTEL_LOGS_EXPORTER: none
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${CORE_OTEL_ENDPOINT:-http://otel-collector:4318}
       APP_SECRET: ${CATALOG_APP_SECRET:-local-catalog-shadow-only}
       DB_HOST: postgres
       DB_PORT: "5432"
@@ -107,6 +114,13 @@ services:
       target: ${FEED_BUILD_TARGET:-default}
     environment: &feed-shadow-env
       APP_ENV: dev
+      OTEL_PHP_AUTOLOAD_ENABLED: ${CORE_OTEL_ENABLED:-false}
+      OTEL_SERVICE_NAME: affiliate-feed
+      OTEL_TRACES_EXPORTER: ${CORE_OTEL_TRACES_EXPORTER:-none}
+      OTEL_METRICS_EXPORTER: none
+      OTEL_LOGS_EXPORTER: none
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${CORE_OTEL_ENDPOINT:-http://otel-collector:4318}
       APP_SECRET: ${FEED_APP_SECRET:-local-feed-shadow-only}
       DB_HOST: postgres
       DB_PORT: "5432"

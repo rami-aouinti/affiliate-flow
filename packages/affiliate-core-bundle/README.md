@@ -33,3 +33,6 @@ Canonical pure policies live in Domain; ports and orchestration in Application; 
 
 ## Enterprise additions
 See [Enterprise guide](docs/enterprise.md) for distributed Redis circuit breaker, atomic token bucket, PostgreSQL idempotency, durable outbox retries/dead-letter state, mTLS client factory, Symfony configuration and quality tooling. Runtime integrations are opt-in. PHPUnit, PHPStan and Deptrac are development tools; isolated Redis and PostgreSQL CI tests are configured. No service is automatically switched to these adapters.
+
+## Transport and observability additions
+RedisSlidingWindow, explicit HTTP IdempotencyMiddleware, MonologFactory and SDK RequestTelemetrySubscriber are available. See [integration guide](../../docs/microservices/grpc-and-observability.md). The optional RPC transport retains existing catalog ownership controls; full production mTLS and exporter validation remain pending.

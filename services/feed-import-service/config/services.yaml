@@ -8,7 +8,7 @@ services:
     autoconfigure: true
   App\:
     resource: '../src/'
-    exclude: ['../src/Kernel.php', '../src/Infrastructure/Grpc/CatalogImportStub.php', '../src/Infrastructure/Import/RemoteFeedFetcher.php', '../src/Infrastructure/Import/FeedObjectStorage.php', '../src/Infrastructure/Security/ApiExceptionSubscriber.php', '../src/Infrastructure/Messaging/ValidateFeed.php']
+    exclude: ['../src/Kernel.php', '../src/Infrastructure/Grpc/CatalogImportStub.php', '../src/Infrastructure/Import/RemoteFeedFetcher.php', '../src/Infrastructure/Import/FeedObjectStorage.php', '../src/Infrastructure/Messaging/ValidateFeed.php']
   AffiliateFlow\Core\Infrastructure\Storage\FeedObjectStorage:
     arguments:
       $endpoint: '%env(FEED_S3_ENDPOINT)%'
