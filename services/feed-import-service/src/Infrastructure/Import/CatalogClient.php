@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Import;
 
-use Symfony\Component\HttpClient\HttpClient;
+use AffiliateFlow\Core\Http\HttpClientFactory;
 
 final class CatalogClient
 {
@@ -35,7 +35,7 @@ final class CatalogClient
         } else {
             $headers['X-Feed-Catalog-Secret'] = $this->secret;
         }
-        $http = HttpClient::create();
+        $http = (new HttpClientFactory())->create(15,30);
         $response = $http->request('POST',$url,[
             'headers'=>$headers,'body'=>$payload,'timeout'=>15,'max_duration'=>30,'max_redirects'=>0,
         ]);

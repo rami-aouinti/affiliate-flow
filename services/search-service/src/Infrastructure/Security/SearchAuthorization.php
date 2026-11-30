@@ -13,7 +13,7 @@ use Symfony\Component\HttpClient\HttpClient;
 
 final class SearchAuthorization
 {
-    public function __construct(private readonly JwtVerifier $jwt, private readonly string $url, private readonly string $secret)
+    public function __construct(private readonly \AffiliateFlow\Core\Application\Port\TokenVerifier $jwt, private readonly string $url, private readonly string $secret)
     {
     }
 

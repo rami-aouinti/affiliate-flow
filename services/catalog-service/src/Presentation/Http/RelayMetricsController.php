@@ -25,10 +25,7 @@ final class RelayMetricsController
             'catalog_live_relay_retry_pending'=>['gauge',(int)$retry],
             'catalog_live_relay_confirmed_total'=>['counter',(int)$stats['confirmed']],
             'catalog_live_relay_failures_total'=>['counter',(int)$stats['failures']]];
-        $body='';
-        foreach ($metrics as $name=>[$type,$value]) {
-            $body.="# TYPE $name $type\n$name $value\n";
-        }
+        $body=\AffiliateFlow\Core\Infrastructure\Observability\PrometheusText::render($metrics);
         return new Response($body,200,['Content-Type'=>'text/plain; version=0.0.4','Cache-Control'=>'no-store']);
     }
 }

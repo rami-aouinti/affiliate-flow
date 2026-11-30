@@ -4,8 +4,8 @@ services:
     autoconfigure: true
   App\:
     resource: '../src/'
-    exclude: ['../src/Kernel.php', '../src/Infrastructure/Security/ApiExceptionSubscriber.php', '../src/Infrastructure/Messaging/ValidateFeed.php']
-  App\Infrastructure\Import\FeedObjectStorage:
+    exclude: ['../src/Kernel.php', '../src/Infrastructure/Import/RemoteFeedFetcher.php', '../src/Infrastructure/Import/FeedObjectStorage.php', '../src/Infrastructure/Security/ApiExceptionSubscriber.php', '../src/Infrastructure/Messaging/ValidateFeed.php']
+  AffiliateFlow\Core\Infrastructure\Storage\FeedObjectStorage:
     arguments:
       $endpoint: '%env(FEED_S3_ENDPOINT)%'
       $accessKey: '%env(FEED_S3_ACCESS_KEY)%'
@@ -34,10 +34,14 @@ services:
   App\Infrastructure\Console\DispatchFeedCommand:
     arguments:
       $productionEnabled: '%env(FEED_PRODUCTION_ENABLED)%'
-  App\Infrastructure\Import\RemoteFeedFetcher:
+  AffiliateFlow\Core\Http\RemoteFeedFetcher:
     arguments:
       $allowedHosts: '%env(FEED_REMOTE_ALLOWED_HOSTS)%'
   App\Infrastructure\Console\RunSourcesCommand:
     arguments:
       $enabled: '%env(FEED_SCHEDULER_ENABLED)%'
       $productionEnabled: '%env(FEED_PRODUCTION_ENABLED)%'
+  App\Infrastructure\Import\FeedObjectStorage: '@AffiliateFlow\Core\Infrastructure\Storage\FeedObjectStorage'
+  App\Infrastructure\Import\RemoteFeedFetcher: '@AffiliateFlow\Core\Http\RemoteFeedFetcher'
+  AffiliateFlow\Core\Application\Port\TokenProvider: '@App\Infrastructure\Import\ServiceTokenProvider'
+  AffiliateFlow\Core\Application\Port\ObjectStorage: '@AffiliateFlow\Core\Infrastructure\Storage\FeedObjectStorage'

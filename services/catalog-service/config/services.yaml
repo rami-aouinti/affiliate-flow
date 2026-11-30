@@ -4,7 +4,7 @@ services:
     autoconfigure: true
   App\:
     resource: '../src/'
-    exclude: ['../src/Kernel.php', '../src/Infrastructure/Security/ApiExceptionSubscriber.php']
+    exclude: ['../src/Kernel.php', '../src/Infrastructure/Security/ApiExceptionSubscriber.php', '../src/Infrastructure/Security/JwtVerifier.php', '../src/Infrastructure/Security/JwksProvider.php']
   App\Infrastructure\Messaging\CatalogPublisher:
     arguments:
       $host: '%env(RABBITMQ_HOST)%'
@@ -14,11 +14,12 @@ services:
     arguments:
       $url: '%env(CATALOG_AUTH_URL)%'
       $secret: '%env(CATALOG_AUTH_SECRET)%'
-  App\Infrastructure\Security\JwtVerifier:
+  AffiliateFlow\Core\Infrastructure\Security\JwtVerifier:
     arguments:
       $issuer: '%env(OIDC_ISSUER)%'
       $audience: '%env(OIDC_CLIENT_ID)%'
-  App\Infrastructure\Security\JwksProvider:
+      $jwks: '@AffiliateFlow\Core\Infrastructure\Security\JwksProvider'
+  AffiliateFlow\Core\Infrastructure\Security\JwksProvider:
     arguments:
       $url: '%env(OIDC_JWKS_URL)%'
       $redisUrl: '%env(REDIS_URL)%'
@@ -29,3 +30,6 @@ services:
   App\Infrastructure\Security\MachineAuthorization:
     arguments:
       $subject: '%env(FEED_SERVICE_SUBJECT)%'
+  App\Infrastructure\Security\JwtVerifier: '@AffiliateFlow\Core\Infrastructure\Security\JwtVerifier'
+  App\Infrastructure\Security\JwksProvider: '@AffiliateFlow\Core\Infrastructure\Security\JwksProvider'
+  AffiliateFlow\Core\Application\Port\TokenVerifier: '@AffiliateFlow\Core\Infrastructure\Security\JwtVerifier'

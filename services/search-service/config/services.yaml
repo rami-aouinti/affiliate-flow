@@ -6,7 +6,7 @@ services:
     autoconfigure: true
   App\:
     resource: '../src/'
-    exclude: ['../src/Kernel.php', '../src/Infrastructure/Security/ApiExceptionSubscriber.php']
+    exclude: ['../src/Kernel.php', '../src/Infrastructure/Security/ApiExceptionSubscriber.php', '../src/Infrastructure/Security/JwtVerifier.php', '../src/Infrastructure/Security/JwksProvider.php']
   App\Presentation\Http\ShadowSearchController:
     arguments:
       $secret: '%env(SEARCH_SHADOW_SECRET)%'
@@ -30,14 +30,18 @@ services:
     arguments:
       $url: '%env(SEARCH_AUTH_URL)%'
       $secret: '%env(SEARCH_AUTH_SECRET)%'
-  App\Infrastructure\Security\JwtVerifier:
+  AffiliateFlow\Core\Infrastructure\Security\JwtVerifier:
     arguments:
       $issuer: '%env(OIDC_ISSUER)%'
       $audience: '%env(OIDC_CLIENT_ID)%'
-  App\Infrastructure\Security\JwksProvider:
+      $jwks: '@AffiliateFlow\Core\Infrastructure\Security\JwksProvider'
+  AffiliateFlow\Core\Infrastructure\Security\JwksProvider:
     arguments:
       $url: '%env(OIDC_JWKS_URL)%'
       $redisUrl: '%env(REDIS_URL)%'
   App\Infrastructure\Observability\TelemetryExporter:
     arguments:
       $endpoint: '%env(OTEL_EXPORTER_OTLP_ENDPOINT)%'
+  App\Infrastructure\Security\JwtVerifier: '@AffiliateFlow\Core\Infrastructure\Security\JwtVerifier'
+  App\Infrastructure\Security\JwksProvider: '@AffiliateFlow\Core\Infrastructure\Security\JwksProvider'
+  AffiliateFlow\Core\Application\Port\TokenVerifier: '@AffiliateFlow\Core\Infrastructure\Security\JwtVerifier'

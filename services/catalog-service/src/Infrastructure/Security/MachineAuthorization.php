@@ -10,7 +10,7 @@ use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 
 final class MachineAuthorization
 {
-    public function __construct(private readonly JwtVerifier $jwt, private readonly string $subject)
+    public function __construct(private readonly \AffiliateFlow\Core\Application\Port\TokenVerifier $jwt, private readonly string $subject)
     {
     }
 
